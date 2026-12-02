@@ -1,6 +1,6 @@
 import React, { Component } from 'react'
 import { Text, View, SafeAreaView } from 'react-native'
-import { globalStyles } from '../../../config/theme/Theme'
+import { globalStyles } from '../../../config/theme/index.ts'
 import { ScrollView } from 'react-native-gesture-handler';
 import NotificationUi from '../../components/ui/Notis';
 
@@ -8,7 +8,7 @@ export const Alerts = () => {
 
 
     return (
-        <View style={globalStyles.mainContainer}>
+        <View style={globalStyles.screen}>
             <View>
                 <NotificationUi />
             </View>

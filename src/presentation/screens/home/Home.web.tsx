@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Image,
   Pressable,
+  ActivityIndicator,
 } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
@@ -19,8 +20,9 @@ import { Title } from '../../components/ui/Title';
 import ImageSlider from '../../components/ui/Slide';
 import Footer from '../../components/ui/Foot';
 
-import { globalStyles } from '../../../config/theme/Theme';
+import {h}from './styles.web';
 import { HOST_URL } from '../../../../web/env.web';
+import { globalStyles as g, colors, spacing } from '../../../config/theme/index.ts';
 
 import Fondo1 from '../../assets/Fondo1.png';
 import Fondo6 from '../../assets/Fondo6.png';
@@ -28,6 +30,7 @@ import Fondo5 from '../../assets/Fondo5.png';
 import Fondo7 from '../../assets/Fondo7.png';
 import Fondo4 from '../../assets/Fondo4.png';
 import Fondo8 from '../../assets/Fondo8.png';
+import{ activateWebNotifications } from '../../../../web/notifications.ts';
 
 const planCards = [
   { title: 'ANUALIDAD', planName: 'Anualidad', route: 'Plan4', image: (Fondo1 )},
@@ -41,15 +44,9 @@ const planCards = [
 export const HomeScreen = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  console.log('IMÁGENES:', {
-    Fondo1,
-    Fondo6,
-    Fondo5,
-    Fondo7,
-    Fondo4,
-    Fondo8,
-  });
-
+  const [activatingNotifications, setActivatingNotifications] = useState(false);
+  const [webNotificationsEnabled, setWebNotificationsEnabled] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState('');
   const [hasNotification, setHasNotification] = useState(false);
   const [userName, setUserName] = useState('');
   const [userId, setUserId] = useState('');
@@ -111,7 +108,7 @@ export const HomeScreen = () => {
 
       setHasNotification(notifications.length > 0);
       setNotificationCount(notifications.length);
-      setUserId(userData.id);
+      setUserId(userData.id || userData._id || '');
       setUserName(userData.name);
       setPlan(userData.plan);
       setProgress(0);
@@ -171,6 +168,37 @@ export const HomeScreen = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const handleActivateNotifications = async () => {
+    if (activatingNotifications) return;
+
+    setActivatingNotifications(true);
+    setNotificationMessage('');
+
+    try {
+      const token = await AsyncStorage.getItem('token');
+
+      if (!token || !userId) {
+        throw new Error('No se pudo identificar al usuario. Vuelve a iniciar sesión.');
+      }
+
+      const result = await activateWebNotifications(userId, token);
+
+      if (result.success) {
+        setWebNotificationsEnabled(true);
+        setNotificationMessage('¡Notificaciones activadas correctamente!');
+      } else {
+        setNotificationMessage(result.message);
+      }
+    } catch (error: any) {
+      console.error('Error activando notificaciones:', error);
+      setNotificationMessage(
+        error.message || 'No se pudieron activar las notificaciones.'
+      );
+    } finally {
+      setActivatingNotifications(false);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await AsyncStorage.removeItem('token');
@@ -199,18 +227,14 @@ export const HomeScreen = () => {
   };
 
   return (
-    <View style={globalStyles.mainContainer}>
-      {/* HEADER */}
-      <View
-        style={[
-          globalStyles.header,
-          { paddingTop: insets.top },
-        ]}
-      >
+  <View style={g.screen}>
+    <View style={[h.header, { paddingTop: insets.top }]}>
         <View
           style={{
+            
             justifyContent: 'center',
-            alignItems: 'center',
+            alignItems: 'flex-start',
+            height: 70,
             width: '80%',
           }}
         >
@@ -219,202 +243,105 @@ export const HomeScreen = () => {
 
         <TouchableOpacity
           onPress={handleLogout}
-          style={globalStyles.profileImage}
+          style={h.profileImage}
         >
           <Set />
         </TouchableOpacity>
       </View>
 
-      <ScrollView
-        style={globalStyles.globalMargin}
-        contentContainerStyle={{ paddingBottom: 20 }}
-      >
+      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xl }}>
         {/* PROGRESO DEL PLAN */}
-        <View
-          style={[
-            globalStyles.progressContainer,
-            globalStyles.shadowProp,
-          ]}
-        >
-          <Text
-            maxFontSizeMultiplier={1}
-            style={globalStyles.progressText}
-          >
-            Tu suscripción tiene el {progress}% para tus clases
-          </Text>
-
-          <View
-            style={{
-              width: '100%',
-              height: 10,
-              backgroundColor: '#fff6f6ff',
-              borderRadius: 5,
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              style={{
-                width: `${progress}%`,
-                height: '100%',
-                backgroundColor: '#23632cff',
-                borderRadius: 5,
-              }}
-            />
+      <View style={[g.card, h.progressCard]}>
+          <Text style={g.body}>Tu suscripción tiene el {progress}% para tus clases</Text>
+          <View style={h.progressTrack}>
+            <View style={[h.progressFill, { width: `${progress}%` }]} />
           </View>
-
-          <View style={globalStyles.progText}>
-            <View
-              style={{
-                width: '50%',
-                justifyContent: 'center',
-                alignItems: 'center',
-                borderRightWidth: 1,
-                borderColor: '#ccc',
-              }}
-            >
-              <Text style={globalStyles.progressText}>Plan</Text>
-
-              <Text
-                style={{
-                  fontFamily: 'Quicksand-Bold',
-                  color: '#D9A404',
-                  fontSize: 15,
-                }}
-              >
-                {plan}
-              </Text>
+          <View style={h.statsRow}>
+            <View style={h.stat}>
+              <Text style={g.caption}>Plan</Text>
+              <Text style={h.statValue}>{plan}</Text>
             </View>
-
-            <View
-              style={{
-                width: '50%',
-                justifyContent: 'center',
-                alignItems: 'center',
-                borderLeftWidth: 1,
-                borderColor: '#ccc',
-              }}
-            >
-              <Text style={globalStyles.progressText}>
-                Días restantes
-              </Text>
-
-              <Text
-                style={{
-                  fontFamily: 'Quicksand-Bold',
-                  color: '#D9A404',
-                  fontSize: 15,
-                }}
-              >
-                {daysLeft} días
-              </Text>
+            <View style={[h.stat, h.statDivider]}>
+              <Text style={g.caption}>Días restantes</Text>
+              <Text style={h.statValue}>{daysLeft} días</Text>
             </View>
           </View>
         </View>
 
         {/* ACCESOS PRINCIPALES */}
-        <View style={globalStyles.intoEnd}>
-          <TouchableOpacity
-            style={globalStyles.containerIcons}
-            onPress={() => navigation.navigate('Class')}
-          >
-            <Book />
-            <Text style={globalStyles.optionText}>
-              Class schedules
-            </Text>
+        <View style={h.actions}>
+          <TouchableOpacity style={[g.card, h.action]} onPress={() => navigation.navigate('Class')} accessibilityRole="button">
+            <Book color={colors.primary} />
+            <Text style={h.actionLabel}>Horario de clases</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={globalStyles.containerIconsA}
+            style={[g.card, h.action]}
             onPress={() => navigation.navigate('Alerts')}
+            accessibilityRole="button"
+            accessibilityLabel={`Notificaciones, ${notificationCount}`}
           >
-            <Notification
-              color={hasNotification ? '#daeb44ff' : '#fff'}
-            />
-
-            {notificationCount > 0 && (
-              <View
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: -5,
-                  left: 90,
-                  backgroundColor: 'red',
-                  width: 15,
-                  height: 15,
-                  borderRadius: 25,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                }}
-              >
-                <Text
-                  style={{
-                    color: 'white',
-                    fontSize: 10,
-                    fontWeight: 'bold',
-                  }}
-                >
-                  {notificationCount}
-                </Text>
-              </View>
-            )}
-
-            <Text style={globalStyles.optionText}>
-              Notification
-            </Text>
+            <View>
+              <Notification color={colors.primary} />
+              {notificationCount > 0 && (
+                <View style={[g.badge, h.badgePos]}>
+                  <Text style={g.badgeText}>{notificationCount}</Text>
+                </View>
+              )}
+            </View>
+            <Text style={h.actionLabel}>Notificaciones</Text>
           </TouchableOpacity>
         </View>
+        {!webNotificationsEnabled && (
+          <View style={{ marginTop: spacing.md, marginBottom: spacing.md }}>
+            <TouchableOpacity
+              onPress={handleActivateNotifications}
+              disabled={activatingNotifications || !userId}
+              style={[
+                g.btn,
+                g.btnPrimary,
+                { alignItems: 'center' },
+              ]}
+              accessibilityRole="button"
+            >
+              {activatingNotifications ? (
+                <ActivityIndicator color={colors.onPrimary} />
+              ) : (
+                <Text style={g.btnPrimaryText}>
+                  Activar notificaciones
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            {!!notificationMessage && (
+              <Text style={[g.caption, { marginTop: spacing.sm }]}>
+                {notificationMessage}
+              </Text>
+            )}
+          </View>
+        )}
 
         {/* SLIDER */}
-        <View style={globalStyles.containermid}>
+        <View style={h.sliderContainer}>
           <ImageSlider />
         </View>
 
         {/* PLANES */}
-        <Pressable style={globalStyles.buttonOver}>
-          <Text style={globalStyles.planText}>PLANES</Text>
-        </Pressable>
+        <Text style={[g.sectionTitle, { marginTop: spacing.xl }]}>Planes</Text>
 
-        <View style={{ flexDirection: 'column', gap:25 }}>
-          {Array.from({ length: 3 }, (_, rowIndex) => (
-            <View key={rowIndex} style={globalStyles.menu}>
-              {planCards
-                .slice(rowIndex * 2, rowIndex * 2 + 2)
-                .map(item => (
-                  <View
-                    key={item.route}
-                    style={globalStyles.containerplans}
-                  >
-                    <View
-                      style={{
-                        height: 25,
-                        width: '100%',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <Text style={globalStyles.textPlan}>
-                        {item.title}
-                      </Text>
-                    </View>
-
-                    <TouchableOpacity
-                      style={[
-                        globalStyles.buttonsPlans,
-                        { direction: 'ltr', gap:10  },
-                      ]}
-                      onPress={() =>
-                        handlePlansNav(item.planName, item.route)
-                      }
-                    >
-                      <Image
-                        source={{ uri: item.image }}
-                        style={{height: 100, width: 190, borderRadius: 20}}
-                        resizeMode="cover"
-                      />
-                    </TouchableOpacity>
-                  </View>
-                ))}
-            </View>
+        <View style={h.plansGrid}>
+          {planCards.map(item => (
+            <TouchableOpacity
+              key={item.route}
+              style={h.planCard}
+              onPress={() => handlePlansNav(item.planName, item.route)}
+              accessibilityRole="button"
+              accessibilityLabel={`Plan ${item.title}`}
+              activeOpacity={0.85}
+            >
+              <Image source={item.image} style={h.planImage} resizeMode="cover" />
+              <Text style={h.planTitle}>{item.title}</Text>
+            </TouchableOpacity>
           ))}
         </View>
 

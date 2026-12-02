@@ -13,7 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Facebook, Instagram } from '../../icons/Icons';
-import { style } from './style';
+import  {s} from './styles.web';
 import LogoUrl from '../../assets/logo.svg?url';
 
 
@@ -32,67 +32,64 @@ function Landing(): React.JSX.Element {
         Linking.openURL('https://www.instagram.com/shyam_ashram/');
     };
 
-    return (
-        <View style={[style.containerMain, {justifyContent: 'space-between', alignItems: 'center', backgroundColor: 'white', height: height, }]}> 
-            <View style={style.margin}>
-                <View style={style.wave}>
-                    <Image
-                        source={{ uri: LogoUrl }}
-                        style={{
-                            width: 450,
-                            height: 250,
-                            resizeMode: 'cover',
-                        }}
-                        />
-                </View>
+   const year = new Date().getFullYear();
 
-                <View style={style.container}>
-                    <TouchableOpacity
-                        style={[style.button2, {height: 80, borderRadius: 40}]}
-                        onPress={() => navigation.navigate('Login')}
-                    >
-                        <Text style={[style.buttonText, {fontSize: 25}]}>
-                            Inicias Sesión
-                        </Text>
-                    </TouchableOpacity>
+  return (
+    <View style={[s.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + 24 }]}>
+      {/* Mandala/curva decorativa opcional: ver nota abajo */}
 
-                    <TouchableOpacity
-                        style={[style.button2, {height: 80, borderRadius: 40}]}
-                        onPress={() => navigation.navigate('Signin')}
-                    >
-                        <Text style={[style.buttonText, {fontSize: 25}]}>
-                            Registrarse
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
+      <View style={s.hero}>
+        <Image
+          source={{ uri: LogoUrl }}
+          style={s.logo}
+          resizeMode="contain"
+        />
+      </View>
 
-            <View
-                style={[
-                    style.containerFoot,
-                    { marginBottom: insets.bottom + 40, },
-                ]}
-            >
-                <TouchableOpacity
-                    style={{ marginRight: 5 }}
-                    onPress={handlePress}
-                >
-                    <Facebook />
-                </TouchableOpacity>
+      <View style={s.actions}>
+        <TouchableOpacity
+          style={s.btnPrimary}
+          onPress={() => navigation.navigate('Login')}
+          accessibilityRole="button"
+          activeOpacity={0.85}
+        >
+          <Text style={s.btnPrimaryText}>Iniciar sesión</Text>
+        </TouchableOpacity>
 
-                <TouchableOpacity
-                    style={{ marginRight: 5 }}
-                    onPress={handlePress2}
-                >
-                    <Instagram />
-                </TouchableOpacity>
-
-                <Text style={style.text}>
-                    Copyright 2024 | Desarrollado por Andromeda
-                </Text>
-            </View>
+        <View style={s.signupRow}>
+          <Text style={s.signupText}>¿Aún no tienes cuenta? </Text>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Signin')}
+            accessibilityRole="button"
+            hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+          >
+            <Text style={s.signupLink}>Regístrate</Text>
+          </TouchableOpacity>
         </View>
-    );
-}
+      </View>
+
+      <View style={s.footer}>
+        <View style={s.social}>
+          <TouchableOpacity
+            onPress={handlePress}
+            accessibilityRole="link"
+            accessibilityLabel="Facebook"
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          >
+            <Facebook />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handlePress2}
+            accessibilityRole="link"
+            accessibilityLabel="Instagram"
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          >
+            <Instagram />
+          </TouchableOpacity>
+        </View>
+        <Text style={s.copy}>© {year} · Desarrollado por Andromeda</Text>
+      </View>
+    </View>
+  )};
 
 export default Landing;

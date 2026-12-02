@@ -29,6 +29,7 @@ import Role from '../components/ui/Role';
 import Excel from '../components/ui/Excel.web';
 import CheckLogin from '../components/CheckLogin';
 import RecuperarContrasena from '../components/RecuperarContrasena';
+import ClassDay from '../screens/horario/ClassDay';
 
 const Stack = createStackNavigator();
 
@@ -50,6 +51,7 @@ export default function Navigator() {
       <Stack.Screen name="Activación" component={ActiveU} />
       <Stack.Screen name="Role" component={Role} />
       <Stack.Screen name='Class' component={Class} />
+      <Stack.Screen name="ClassDay" component={ClassDay} />
       <Stack.Screen name='Lunes1' component={Lunes1} />
       <Stack.Screen name='Martes1' component={Martes1} />
       <Stack.Screen name='Miercoles1' component={Miercoles1} />

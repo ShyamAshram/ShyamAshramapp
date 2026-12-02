@@ -35,7 +35,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 40,
-    borderStartColor: '#00000',
     width: '100%',
     position: 'relative',
   },

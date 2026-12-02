@@ -13,13 +13,14 @@ import {
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
+import { globalStyles as g, colors, spacing, webOnly } from '../../../config/theme/index.ts';
 
-import { HOST_URL } from '../../../../web/env.web';
+import { HOST_URL, URL_DOMAIN_HOST} from '../../../../web/env.web';
 import LogoUrl from '../../assets/logo.svg?url';
 
 
 export const Inicio = () => {
-
+console.log('HOST_URL:', URL_DOMAIN_HOST, import.meta.env);
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
 
@@ -28,10 +29,14 @@ export const Inicio = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  
 
   const validateEmail = (value: string) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   };
+
+  const canSubmit = password.length >= 4 && validateEmail(email.trim());
+  const isDisabled = !canSubmit || loading;
 
   const handleLogin = async () => {
     setError('');
@@ -73,6 +78,9 @@ export const Inicio = () => {
 
       await AsyncStorage.setItem('token', token);
       await AsyncStorage.setItem('role', user.role ?? '');
+      if (user._id) {
+        await AsyncStorage.setItem('userId', user._id);
+      }
 
       switch (user.role) {
         case 'admin':
@@ -110,7 +118,7 @@ export const Inicio = () => {
   };
 
   return (
-    <View style={[styles.container, {backgroundColor:'white', justifyContent: 'center', alignItems: 'center' }]}>
+    <View style={[g.screen, styles.container]}>
       <View style={[styles.logoContainer, { width: Math.min(width * 0.9, 420) }]}>
         <Image
           source={{ uri: LogoUrl }}
@@ -120,65 +128,55 @@ export const Inicio = () => {
       </View>
 
       <View style={styles.form}>
-        <TextInput
+       <TextInput
           value={email}
-          onChangeText={setEmail}
-          style={styles.input}
-          placeholder="Correo Electrónico"
-          placeholderTextColor="#5A215E"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          editable={!loading}
+          onChangeText={(text) => setEmail(text.toLowerCase())}
+          style={[g.input, webOnly.noOutline]}
+          placeholderTextColor={colors.textMuted}
+          placeholder='Correo Electrónico'
+          keyboardType='email-address'
+          autoCapitalize='none'
         />
 
-        <View style={styles.passwordContainer}>
+        <View style={[g.input, g.inputRow]}>
           <TextInput
             value={password}
             onChangeText={setPassword}
-            style={styles.passwordInput}
-            placeholder="Contraseña"
-            placeholderTextColor="#5A215E"
+            style={[g.inputInner, webOnly.noOutline]}
+            placeholderTextColor={colors.textMuted}
             secureTextEntry={!showPassword}
-            autoComplete="current-password"
-            editable={!loading}
+            placeholder='Contraseña'
           />
-
-          <TouchableOpacity
-            onPress={() => setShowPassword(previous => !previous)}
-            disabled={loading}
-            style={styles.showPassword}
-          >
-            <Text style={styles.showPasswordText}>
-              {showPassword ? 'Ocultar' : 'Mostrar'}
-            </Text>
+          <TouchableOpacity onPress={() => setShowPassword(p => !p)} disabled={loading}>
+            <Text style={g.link}>{showPassword ? 'Ocultar' : 'Mostrar'}</Text>
           </TouchableOpacity>
         </View>
 
-        {error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {error}
-          </Text>
-        ) : null}
+        {error ? <Text accessibilityRole="alert" style={g.errorText}>{error}</Text> : null}
 
-        <TouchableOpacity
-          onPress={() => navigation.navigate('RecuperarContrasena')}
-          disabled={loading}
-          style={styles.forgotButton}
-        >
-          <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('RecuperarContrasena')} disabled={loading} style={styles.forgotButton}>
+          <Text style={g.link}>¿Olvidaste tu contraseña?</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          disabled={loading}
-          style={[styles.button, loading && styles.buttonDisabled]}
+          disabled={isDisabled}
+          accessibilityState={{ disabled: isDisabled, busy: loading }}
+          style={[
+            g.btn,
+            g.btnPrimary,
+            !canSubmit && !loading && [g.btnDisabled, webOnly.notAllowed],
+            loading && webOnly.progress,
+          ]}
           onPress={handleLogin}
+          activeOpacity={0.85}
         >
           {loading ? (
-            <ActivityIndicator color="white" />
+            <View style={g.row}>
+              <ActivityIndicator color={colors.onPrimary} />
+              <Text style={[g.btnPrimaryText, { marginLeft: spacing.sm }]}>Entrando…</Text>
+            </View>
           ) : (
-            <Text style={styles.buttonText}>Entrar</Text>
+            <Text style={g.btnPrimaryText}>Entrar</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -186,103 +184,13 @@ export const Inicio = () => {
   );
 };
 
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    backgroundColor: 'white',
-    paddingBottom: 20,
-  },
-  logoContainer: {
-    height: 200,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 55,
-  },
-  logo: {
-    width:350,
-    height: 160,
-  },
-  form: {
-    width: '100%',
-    maxWidth: 420,
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 15,
-  },
-  input: {
-    width: '100%',
-    fontSize:25,
-    fontFamily: 'Quicksand-Bold',
-    minHeight: 68,
-    borderColor: 'gray',
-    borderWidth: 1,
-    borderRadius: 35,
-    paddingHorizontal: 15,
-    color: '#000',
-    backgroundColor: 'white',
-    outlineStyle: 'none',
-    
-  } as any,
-  passwordContainer: {
-    width: '100%',
-    minHeight: 48,
-    borderColor: 'gray',
-    borderWidth: 1,
-    fontSize:25,
-    fontFamily: 'Quicksand-Bold',
-    borderRadius: 35,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 15,
-  },
-  passwordInput: {
-    flex: 1,
-    minHeight: 68,
-    color: '#000',
-    fontSize:25,
-    fontFamily: 'Quicksand-Bold',
-  } as any,
-  showPassword: {
-    paddingLeft: 8,
-    paddingVertical: 8,
-  },
-  showPasswordText: {
-    color: '#5A215E',
-    fontWeight: '600',
-  },
-  error: {
-    width: '100%',
-    color: '#B00020',
-    textAlign: 'center',
-    fontSize: 13,
-  },
-  forgotButton: {
-    alignSelf: 'flex-end',
-  },
-  forgotText: {
-    color: '#5A215E',
-    fontSize: 20,
-  },
-  button: {
-    marginTop: 8,
-    backgroundColor: '#5A215E',
-    width: '80%',
-    minHeight: 68,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 35,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: 'white',
-    fontSize: 25,
-    fontFamily: 'Quicksand-Bold',
-  },
+  container: { alignItems: 'center', justifyContent: 'center', paddingBottom: spacing.lg },
+  logoContainer: { height: 200, justifyContent: 'center', alignItems: 'center', marginTop: 55 },
+  logo: { width: 350, height: 160 },
+  form: { width: '100%', maxWidth: 420, alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md },
+  forgotButton: { alignSelf: 'flex-end' },
 });
 
 export default Inicio;

@@ -1,5 +1,6 @@
 import { Text, View } from "react-native";
-import { colors, globalStyles } from "../../../config/theme/Theme";
+import { globalStyles } from "../../../config/theme/Theme";
+import { colors } from "../../../config/theme/index";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface Props {
@@ -29,7 +30,7 @@ export const SubTitle = ({ text, safe = false, white = false }: Props) => {
             ...globalStyles.subTitle,
             marginTop: safe ? top : 30,
             marginBottom: 0,
-            color: white ? 'white' : colors.text,
+            color: white ? 'white' : colors.onPrimary,
             alignItems: 'center',
             textAlign: 'center',
             fontFamily:'Pacifico-Regular'

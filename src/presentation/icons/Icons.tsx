@@ -2,7 +2,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import MateriaCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 
-export const Book = () => <Ionicons name="book" color={'#FFF'} size={15} />;
+export const Book = ({color = '#FFF'}) => <Ionicons name="book" color={color} size={15} />;
 export const Notification = ({color='#FFF'}) => <Ionicons name='notifications' color={color} size={15} />;
 export const Calendario = ({color = '#544444 '}) => <Ionicons name='calendar' color={color} size={15} />;
 export const Setting = () => <Ionicons name='settings' color={'#544444'} size={15} />;

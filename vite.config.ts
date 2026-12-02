@@ -54,11 +54,11 @@ const fixDropdownPickerJsx = {
 };
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
+  const env = loadEnv(mode, __dirname, 'VITE_');
 
   return {
     root: 'web',
-
+    envDir: __dirname,
     plugins: [
       fixDropdownPickerJsx,
       react(),

@@ -2,7 +2,6 @@
 <!DOCTYPE html>
 <html lang="es">
   <head>
-    
     <meta charset="UTF-8" />
 
     <meta
@@ -15,26 +14,29 @@
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
 
+    <!-- Android -->
     <meta name="mobile-web-app-capable" content="yes" />
-    <!-- iOS -->
+
+    <!-- iPhone / iPad -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="ShyamAshram" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-     <style>
+
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+
+    <style>
       html, body, #root { height: 100%; }
       body { margin: 0; }
       #root { display: flex; }
     </style>
 
-    <title>ShyamAshram</title>
+    <title>Yoga Ashram</title>
   </head>
 
   <body>
     <div id="root"></div>
-
     <script type="module" src="/main.tsx"></script>
   </body>
- 
 </html>

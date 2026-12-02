@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HOST_URL } from '../../../../web/env.web';
 import BackButton from './BackButton.web';
+import { globalStyles as g } from '../../../config/theme/index.ts';
 
 interface Notifications {
   _id: string;
@@ -126,7 +127,7 @@ const NotificationUi = () => {
   );
 
   return (
-    <View style={styles.mainContainer}>
+    <View style={g.screen}>
       <View
         style={[
           styles.header2,
@@ -181,7 +182,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#5a215e',
-    borderRadius: 10,
+    borderEndEndRadius: 20,
+    borderEndStartRadius: 20,
+    paddingHorizontal: 10,
   },
   header: {
     color: '#fff',

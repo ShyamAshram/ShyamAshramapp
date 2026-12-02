@@ -1,103 +1,97 @@
-
 import React from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  useWindowDimensions,
-  StyleSheet,
-  Dimensions,
-} from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Calendario } from '../../icons/Icons';
-const{width, height} = Dimensions.get('window');
-
-const days = [
-  { label: 'LUNES', screen: 'Lunes1' },
-  { label: 'MARTES', screen: 'Martes1' },
-  { label: 'MIÉRCOLES', screen: 'Miercoles1' },
-  { label: 'JUEVES', screen: 'Jueves1' },
-  { label: 'VIERNES', screen: 'Viernes1' },
-  { label: 'SÁBADO', screen: 'Sabado1' },
-
-];  
+import {
+  globalStyles as g,
+  colors,
+  spacing,
+  fonts,
+  fontSize,
+  radius,
+} from '../../../config/theme/index.ts';
+import { DAYS } from '../../screens/horario/hook/constants/days.ts';
 
 export default function Horario() {
   const navigation = useNavigation<any>();
-  const { width } = useWindowDimensions();
+  const todayIndex = (new Date().getDay() + 6) % 7;
 
-  const numColumns = width > 800 ? 3 : width > 520 ? 2 : 1;
+return (
+  <ScrollView style={g.screen} contentContainerStyle={s.content}>
+    <Text style={[g.title, s.title]}>HORARIOS DE CLASES</Text>
+    <Text style={s.subtitle}>Elige un día para ver las clases</Text>
 
-  const itemWidth = numColumns === 1
-    ? width * 0.87
-    : `${100 / numColumns - 5}%`;
-
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>HORARIOS DE CLASES</Text>
-
-      <FlatList
-        key={numColumns}
-        data={days}
-        numColumns={numColumns}
-        keyExtractor={(item) => item.screen}
-        contentContainerStyle={styles.list}
-        columnWrapperStyle={
-          numColumns > 1 ? styles.row : undefined
-        }
-        renderItem={({ item }) => (
+    <View style={{ gap: spacing.sm, marginTop: spacing.md, height: '100%' }}>
+      {DAYS.map((item, i) => {
+        const isToday = i === todayIndex;
+        return (
           <TouchableOpacity
-            style={[styles.dayButton, { width: itemWidth as any }]}
-            onPress={() => navigation.navigate(item.screen)}
-            activeOpacity={0.8}
+            key={item.id}
+            style={[s.row, isToday && s.rowToday]}
+            onPress={() => navigation.navigate('ClassDay', { dayId: item.id })}
+            accessibilityRole="button"
+            accessibilityLabel={`Horario del ${item.label.toLowerCase()}${isToday ? ', hoy' : ''}`}
+            activeOpacity={0.7}
           >
-            <Calendario color="#FFFFFF" />
-            <Text style={styles.dayText}>{item.label}</Text>
+            <View style={[g.iconCircle, s.icon]}>
+              <Calendario color={colors.onPrimary} />
+            </View>
+            <Text style={s.dayText}>{item.label}</Text>
+            {isToday && (
+              <View style={s.todayPill}>
+                <Text style={s.todayPillText}>HOY</Text>
+              </View>
+            )}
+            <Text style={s.chevron}>›</Text>
           </TouchableOpacity>
-        )}
-      />
+        );
+      })}
     </View>
-  );
+  </ScrollView>
+);
 }
 
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 20,
-  },
-  title: {
-    color: '#5a215e',
-    fontSize: 24,
-    fontWeight: 'bold',
+const s = StyleSheet.create({
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', padding: spacing.lg },
+  title: { textAlign: 'center' },
+  subtitle: {
     textAlign: 'center',
-    marginBottom: 25,
+    fontFamily: fonts.regular,
+    fontSize: fontSize.sm,
+    color: colors.textMuted,
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
   },
-  list: {
-    width: '100%',
-    alignItems: 'center',
-    paddingBottom: 20,
-  },
+
   row: {
-    justifyContent: 'center',
-    width: '100%',
-    gap: 15,
-  },
-  dayButton: {
-    minHeight: 110,
-    marginBottom: 15,
-    borderRadius: 16,
-    backgroundColor: '#D9A404',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: 15,
+    minHeight: 64,
+    paddingHorizontal: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
+  rowToday: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
+    borderBottomColor: 'transparent',
+  },
+  icon: { width: 40, height: 40 },
   dayText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginTop: 12,
+    flex: 1,
+    marginLeft: spacing.md,
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.md,
+    color: colors.textPrimary,
+    letterSpacing: 0.5,
   },
+  todayPill: {
+    backgroundColor: colors.accent,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    marginRight: spacing.sm,
+  },
+  todayPillText: { fontFamily: fonts.bold, fontSize: 11, color: colors.textPrimary },
+  chevron: { fontSize: fontSize.xl, lineHeight: fontSize.xl, color: colors.textMuted },
 });

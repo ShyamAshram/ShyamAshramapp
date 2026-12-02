@@ -20,7 +20,6 @@ import LogoUrl from '../../assets/logo.svg?url';
 
 
 export const Inicio = () => {
-console.log('HOST_URL:', URL_DOMAIN_HOST, import.meta.env);
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
 

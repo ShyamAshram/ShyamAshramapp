@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import DropDownPicker from 'react-native-dropdown-picker';
 import { HOST_URL } from '../../../../utils/envconfig';
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { globalStyles } from "../../../config/theme/index.ts";
+import { globalStyles as g } from "../../../config/theme/index.ts";
 import stylesAdmin from "./styles/stylesAdmin";
 import { Arrow } from "../../icons/Icons";
 import { useNavigation } from "@react-navigation/native";
@@ -114,15 +114,13 @@ const sortedSchedules = [...schedules].sort((a, b) => {
 });
 
   return (
-    <View style={globalStyles.screen} >
-      <View style={[globalStyles.screen,  {paddingTop:insets.top}]}>
-        <View style={{borderWidth:0, borderColor:'#fff', width:'100%', height:30, flexDirection: 'row', alignItems: 'center', justifyContent:'center', gap:10}}>
+    <View style={g.screen} >
+      <View style={[g.header,  {paddingTop:insets.top * 0.5}]}>
           <TouchableOpacity onPress={()=>{navigation.goBack()}}>
               <Arrow color='#FFF' />
           </TouchableOpacity>
           <View style={{width:'85%'}}>
             <Text maxFontSizeMultiplier={1} style={stylesAdmin.title}>Profesores</Text>
-          </View>
         </View>
     </View>
     {users.length === 0 ? (
@@ -214,7 +212,6 @@ const sortedSchedules = [...schedules].sort((a, b) => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     position: 'relative',
     padding: 20,
     backgroundColor: "#FFF",

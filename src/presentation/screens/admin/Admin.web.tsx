@@ -12,7 +12,7 @@ import axios from 'axios';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { globalStyles } from '../../../config/theme/Theme';
+import { globalStyles } from '../../../config/theme/index';
 import {
   Download,
   Form,
@@ -85,7 +85,7 @@ export const AdminScreen = () => {
   if (!isAdmin) {
     return (
       <View style={[
-        globalStyles.mainContainer,
+        globalStyles.screen,
         { justifyContent: 'center', alignItems: 'center' }
       ]}>
         <Text style={styles.errorText}>
@@ -96,19 +96,19 @@ export const AdminScreen = () => {
   }
 
   return (
-    <View style={globalStyles.mainContainer}>
+    <View style={globalStyles.screen}>
 
       <View style={[
-        globalStyles.header2,
+        globalStyles.header,
         { paddingTop: insets.top }
       ]}>
-        <View style={{ alignItems: 'center', width: '100%' }}>
+        <View style={{ alignItems: 'center', width: '80%', borderWidth:0, height:'70%' }}>
           <Text style={styles.title2}>
             Yoga Ashram
           </Text>
         </View>
 
-        <View style={globalStyles.profileImageContainer}>
+        <View style={globalStyles.profileImage}>
           <TouchableOpacity
             onPress={handleLogout}
             style={{

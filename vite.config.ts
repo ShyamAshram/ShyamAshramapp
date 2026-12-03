@@ -17,10 +17,10 @@ const fixDropdownPickerJsx = {
 
     let transformedCode = code;
 
-    if (id.endsWith('/src/themes/index.js')) {
+   if (id.endsWith('/src/themes/index.js')) {
       transformedCode = `
-        import LightTheme from './light/index.js';
-        import DarkTheme from './dark/index.js';
+        import * as LightTheme from './light/index.js';
+        import * as DarkTheme from './dark/index.js';
 
         export default {
           DEFAULT: 'LIGHT',
@@ -154,6 +154,7 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: '../dist',
       emptyOutDir: true,
+      sourcemap: true,
     },
   };
 });

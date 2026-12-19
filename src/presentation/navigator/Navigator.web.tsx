@@ -30,6 +30,7 @@ import Excel from '../components/ui/Excel.web';
 import CheckLogin from '../components/CheckLogin';
 import RecuperarContrasena from '../components/RecuperarContrasena';
 import ClassDay from '../screens/horario/ClassDay';
+import ManagePlans from '../components/ui/ManagePlans';
 
 const Stack = createStackNavigator();
 
@@ -69,7 +70,10 @@ export default function Navigator() {
       <Stack.Screen name="AttendanceListScreen" component={AttendanceListScreen} />
       <Stack.Screen name="Profesores" component={Profesores} />
       <Stack.Screen name="Excel" component={Excel} />
-
+        <Stack.Screen
+          name="ManagePlans"
+          component={ManagePlans}
+        />
 
     </Stack.Navigator>
   );

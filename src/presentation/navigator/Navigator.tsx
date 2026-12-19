@@ -33,6 +33,7 @@ import { Login } from "../screens/login/Login";
 import { Signin } from "../screens/signin/Signin";
 import CheckoutScreen from "../screens/checkout/CheckoutScreen";
 import Role from "../components/ui/Role";
+import ManagePlans from "../components/ui/ManagePlans";
 
 const Stack = createNativeStackNavigator();
 
@@ -72,6 +73,10 @@ function Navigator() {
             <Stack.Screen name="AttendanceListScreen" component={AttendanceListScreen} />
             <Stack.Screen name="Excel" component={Excel} />
             <Stack.Screen name="Profesores" component={Profesores} />
+            <Stack.Screen
+            name="ManagePlans"
+            component={ManagePlans}
+            />
             {/* <Stack.Screen name="CheckoutScreen" component={CheckoutScreen} /> */}
 
         </Stack.Navigator>

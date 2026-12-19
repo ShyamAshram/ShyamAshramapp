@@ -1,19 +1,28 @@
-import React, { useState, useEffect } from "react";
-import { View, Text, FlatList, StyleSheet, TextInput, TouchableOpacity } from 'react-native';
-import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import DropDownPicker from 'react-native-dropdown-picker';
-import { HOST_URL } from '../../../../utils/envconfig';
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { globalStyles as g } from "../../../config/theme/index.ts";
-import stylesAdmin from "./styles/stylesAdmin";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  Modal,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+} from "react-native";
+import axios from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { HOST_URL } from "../../../../utils/envconfig";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Arrow } from "../../icons/Icons";
 import { useNavigation } from "@react-navigation/native";
 
 interface User {
   _id: string;
   name: string;
-  role: string; 
+  role: string;
 }
 
 interface ClassSchedule {
@@ -21,6 +30,7 @@ interface ClassSchedule {
   name: string;
   dayOfWeek: string;
   time: string;
+  instructorId?: string | null;
 }
 
 const weekOrder = [
@@ -32,205 +42,1078 @@ const weekOrder = [
   "Sábado",
 ];
 
-export const Profesores = () => {
-  const [users, setUsers] = useState<User[]>([]);
-  const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
-  const [openDropdowns, setOpenDropdowns] = useState<{ [key: string]: boolean }>({});
-  const [selectedClasses, setSelectedClasses] = useState<{ [key: string]: string[] }>({});
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation<any>();
-
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const token = await AsyncStorage.getItem("token");
-
-        const usersRes = await axios.get(`${HOST_URL}/api/users/users`, {
-          headers: { Authorization: "Bearer " + token },
-        });
-        const profs = usersRes.data.filter((u: User) => u.role === "profe");
-        setUsers(profs);
-
-        console.log(users)
-
-        const schedulesRes = await axios.get(`${HOST_URL}/api/classes/all`, {
-          headers: { Authorization: "Bearer " + token },
-        });
-        const schedulesData = schedulesRes.data;
-        setSchedules(schedulesData);
-
-        const initSelected: { [key: string]: string[] } = {};
-        profs.forEach((profe: User) => {
-          const assigned = schedulesData
-            .filter((s: any) => s.instructorId === profe._id)
-            .map((s: any) => s._id);
-          initSelected[profe._id] = assigned;
-        });
-        setSelectedClasses(initSelected);
-      } catch (err) {
-        console.error("Error al cargar datos", err);
-      }
-    };
-
-
-    fetchData();
-  }, []);
-
-  const assignClass = async (teacherId: string, classId: string) => {
-    try {
-      const token = await AsyncStorage.getItem("token");
-      await axios.post(
-        `${HOST_URL}/api/classes/assign-class`,
-        {  teacherId, classId },
-        { headers: { Authorization: "Bearer " + token } }
-      );
-    } catch (err) {
-      console.error("Error asignando clase:", err);
-    }
-  };
-  const unassignClass = async (classId: string) => {
-  try {
-    const token = await AsyncStorage.getItem("token");
-    await axios.post(
-      `${HOST_URL}/api/classes/unassign-class`,
-      { classId },
-      { headers: { Authorization: "Bearer " + token } }
-    );
-  } catch (err) {
-    console.error("Error desasignando clase:", err);
-  }
+const COLORS = {
+  primary: "#5A215E",
+  primaryLight: "#F4EAF5",
+  background: "#F7F6FA",
+  white: "#FFFFFF",
+  text: "#29232D",
+  secondary: "#77717D",
+  border: "#EAE6ED",
+  success: "#21865B",
+  successLight: "#E8F5EE",
+  danger: "#C44848",
+  dangerLight: "#FCEEEE",
+  muted: "#A6A0AA",
 };
 
-const sortedSchedules = [...schedules].sort((a, b) => {
-  const dayA = weekOrder.indexOf(a.dayOfWeek);
-  const dayB = weekOrder.indexOf(b.dayOfWeek);
+export const Profesores = () => {
+  const navigation = useNavigation<any>();
 
-  if (dayA !== dayB) {
-    return dayA - dayB;
+  const [users, setUsers] = useState<User[]>([]);
+  const [schedules, setSchedules] = useState<ClassSchedule[]>([]);
+  const [selectedClasses, setSelectedClasses] = useState<{
+    [key: string]: string[];
+  }>({});
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+
+  const [selectedTeacher, setSelectedTeacher] = useState<User | null>(null);
+  const [draftClasses, setDraftClasses] = useState<string[]>([]);
+
+  const [scheduleSearch, setScheduleSearch] = useState("");
+  const [activeDay, setActiveDay] = useState("Todos");
+
+  const fetchData = useCallback(async () => {
+    try {
+      setError("");
+
+      const token = await AsyncStorage.getItem("token");
+
+      if (!token) {
+        setError("No se encontró una sesión activa. Inicia sesión nuevamente.");
+        return;
+      }
+
+      const headers = {
+        Authorization: `Bearer ${token}`,
+      };
+
+      const [usersRes, schedulesRes] = await Promise.all([
+        axios.get(`${HOST_URL}/api/users/users`, { headers }),
+        axios.get(`${HOST_URL}/api/classes/all`, { headers }),
+      ]);
+
+      const professors: User[] = usersRes.data.filter(
+        (user: User) => user.role === "profe"
+      );
+
+      const schedulesData: ClassSchedule[] = schedulesRes.data;
+
+      setUsers(professors);
+      setSchedules(schedulesData);
+
+      const assignments: { [key: string]: string[] } = {};
+
+      professors.forEach((professor) => {
+        assignments[professor._id] = schedulesData
+          .filter((schedule) => schedule.instructorId === professor._id)
+          .map((schedule) => schedule._id);
+      });
+
+      setSelectedClasses(assignments);
+    } catch (err) {
+      console.error("Error al cargar profesores y horarios:", err);
+      setError("No fue posible cargar la información. Intenta nuevamente.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const sortedSchedules = useMemo(() => {
+    return [...schedules].sort((a, b) => {
+      const dayA = weekOrder.indexOf(a.dayOfWeek);
+      const dayB = weekOrder.indexOf(b.dayOfWeek);
+
+      if (dayA !== dayB) return dayA - dayB;
+
+      return a.time.localeCompare(b.time);
+    });
+  }, [schedules]);
+
+  const filteredUsers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return users;
+
+    return users.filter((user) =>
+      user.name.toLowerCase().includes(query)
+    );
+  }, [users, search]);
+
+  const assignedCount = Object.values(selectedClasses).reduce(
+    (total, classes) => total + classes.length,
+    0
+  );
+
+  const availableDays = ["Todos", ...weekOrder];
+
+  const filteredSchedules = useMemo(() => {
+    const query = scheduleSearch.trim().toLowerCase();
+
+    return sortedSchedules.filter((schedule) => {
+      const matchesDay =
+        activeDay === "Todos" || schedule.dayOfWeek === activeDay;
+
+      const matchesSearch =
+        !query ||
+        schedule.name.toLowerCase().includes(query) ||
+        schedule.time.toLowerCase().includes(query) ||
+        schedule.dayOfWeek.toLowerCase().includes(query);
+
+      return matchesDay && matchesSearch;
+    });
+  }, [sortedSchedules, scheduleSearch, activeDay]);
+
+  const openTeacherModal = (teacher: User) => {
+    setSelectedTeacher(teacher);
+    setDraftClasses(selectedClasses[teacher._id] || []);
+    setScheduleSearch("");
+    setActiveDay("Todos");
+  };
+
+  const closeTeacherModal = () => {
+    if (saving) return;
+
+    setSelectedTeacher(null);
+    setDraftClasses([]);
+  };
+
+  const toggleClass = (classId: string) => {
+    setDraftClasses((previous) =>
+      previous.includes(classId)
+        ? previous.filter((id) => id !== classId)
+        : [...previous, classId]
+    );
+  };
+
+  const saveAssignments = async () => {
+    if (!selectedTeacher) return;
+
+    const teacherId = selectedTeacher._id;
+    const previousClasses = selectedClasses[teacherId] || [];
+
+    const classesToAssign = draftClasses.filter(
+      (id) => !previousClasses.includes(id)
+    );
+
+    const classesToUnassign = previousClasses.filter(
+      (id) => !draftClasses.includes(id)
+    );
+
+    if (classesToAssign.length === 0 && classesToUnassign.length === 0) {
+      closeTeacherModal();
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const token = await AsyncStorage.getItem("token");
+
+      if (!token) {
+        throw new Error("No se encontró una sesión activa.");
+      }
+
+      const headers = {
+        Authorization: `Bearer ${token}`,
+      };
+
+      // Primero se asignan los nuevos horarios.
+      for (const classId of classesToAssign) {
+        await axios.post(
+          `${HOST_URL}/api/classes/assign-class`,
+          { teacherId, classId },
+          { headers }
+        );
+      }
+
+      // Después se eliminan las asignaciones anteriores.
+      for (const classId of classesToUnassign) {
+        await axios.post(
+          `${HOST_URL}/api/classes/unassign-class`,
+          { classId },
+          { headers }
+        );
+      }
+
+      setSelectedClasses((previous) => ({
+        ...previous,
+        [teacherId]: [...draftClasses],
+      }));
+
+      setSchedules((previous) =>
+        previous.map((schedule) => {
+          if (classesToAssign.includes(schedule._id)) {
+            return { ...schedule, instructorId: teacherId };
+          }
+
+          if (classesToUnassign.includes(schedule._id)) {
+            return { ...schedule, instructorId: null };
+          }
+
+          return schedule;
+        })
+      );
+
+      setSelectedTeacher(null);
+      setDraftClasses([]);
+
+      Alert.alert(
+        "Asignaciones actualizadas",
+        "Los horarios del profesor se guardaron correctamente."
+      );
+    } catch (err) {
+      console.error("Error actualizando asignaciones:", err);
+
+      // Si una operación falla a mitad del proceso, recuperamos
+      // el estado real desde el backend.
+      await fetchData();
+
+      Alert.alert(
+        "No se pudieron guardar los cambios",
+        "Se volvió a consultar el servidor para recuperar las asignaciones actuales. Revisa los horarios e intenta nuevamente."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderTeacher = ({ item }: { item: User }) => {
+    const assigned = selectedClasses[item._id] || [];
+
+    return (
+      <View style={styles.teacherCard}>
+        <View style={styles.teacherHeader}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>
+              {item.name?.charAt(0)?.toUpperCase() || "P"}
+            </Text>
+          </View>
+
+          <View style={styles.teacherInfo}>
+            <Text style={styles.teacherName}>{item.name}</Text>
+            <Text style={styles.teacherSubtitle}>Profesor</Text>
+          </View>
+
+          <View style={styles.assignedBadge}>
+            <Text style={styles.assignedNumber}>{assigned.length}</Text>
+            <Text style={styles.assignedLabel}>HORARIOS</Text>
+          </View>
+        </View>
+
+        <View style={styles.cardDivider} />
+
+        <View style={styles.assignmentSummary}>
+          <View>
+            <Text style={styles.summaryTitle}>Horarios asignados</Text>
+            <Text style={styles.summaryDescription}>
+              {assigned.length > 0
+                ? "Este profesor tiene horarios activos."
+                : "Todavía no tiene horarios asignados."}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.manageButton}
+            onPress={() => openTeacherModal(item)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.manageButtonText}>
+              {assigned.length > 0 ? "Administrar" : "Asignar"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <View style={styles.centerContent}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.loadingText}>
+            Cargando profesores y horarios...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
   }
 
-  return a.time.localeCompare(b.time); // ordena también por hora
-});
+  if (error) {
+    return (
+      <SafeAreaView style={styles.screen}>
+        <View style={styles.header}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={styles.backButton}
+          >
+            <Arrow color="#FFFFFF" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Profesores</Text>
+        </View>
+
+        <View style={styles.centerContent}>
+          <Text style={styles.emptyTitle}>No pudimos cargar los datos</Text>
+          <Text style={styles.emptyDescription}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={fetchData}>
+            <Text style={styles.retryButtonText}>Intentar nuevamente</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <View style={g.screen} >
-      <View style={[g.header,  {paddingTop:insets.top * 0.5}]}>
-          <TouchableOpacity onPress={()=>{navigation.goBack()}}>
-              <Arrow color='#FFF' />
-          </TouchableOpacity>
-          <View style={{width:'85%'}}>
-            <Text maxFontSizeMultiplier={1} style={stylesAdmin.title}>Profesores</Text>
-        </View>
-    </View>
-    {users.length === 0 ? (
-        <Text maxFontSizeMultiplier={1} style={stylesAdmin.loadingText}>No hay profesores inscritos aún</Text>
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+        >
+          <Arrow color="#FFFFFF" />
+        </TouchableOpacity>
 
-      ) :(
-    <View style={styles.container}>
-      
+        <View style={styles.headerInfo}>
+          <Text style={styles.headerTitle}>Profesores</Text>
+          <Text style={styles.headerSubtitle}>
+            Administración de horarios
+          </Text>
+        </View>
+      </View>
 
       <FlatList
-        data={users}
+        data={filteredUsers}
+        keyExtractor={(item) => item._id}
+        renderItem={renderTeacher}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{paddingBottom:100}}
-        style={{borderWidth:0, padding:8}}
-        keyExtractor={(user) => user._id}
-        renderItem={({ item }) => (
-          <View style={styles.userContainer}>
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <View>
+            <View style={styles.intro}>
+              <Text style={styles.introTitle}>Gestión de profesores</Text>
+              <Text style={styles.introDescription}>
+                Administra los horarios y las clases asignadas a cada profesor.
+              </Text>
+            </View>
 
-            <View style={{justifyContent:'center', alignItems:'center', marginBottom:10, borderWidth:2, borderColor:'#5a215e', padding:5, borderRadius:25,}}>
-              <Text maxFontSizeMultiplier={1} style={styles.userText}>{item.name}</Text>
-            </View> 
-            <DropDownPicker
-              multiple={true} 
-              max={10}
-              listMode="SCROLLVIEW"
-              dropDownDirection="AUTO"
+            <View style={styles.statsContainer}>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>{users.length}</Text>
+                <Text style={styles.statLabel}>Profesores</Text>
+              </View>
 
-              open={openDropdowns[item._id] || false}
-              value={selectedClasses[item._id] || []}
-              setOpen={(open) =>
-                setOpenDropdowns((prev: any) => ({ ...prev, [item._id]: open }))
-              }
-              setValue={(callback) => {
-                setSelectedClasses((prev) => {
-                  // Resolvemos el valor real a partir de lo que DropDownPicker nos dé
-                  const newValue = typeof callback === "function"
-                    ? callback(prev[item._id] || [])
-                    : callback;
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>{schedules.length}</Text>
+                <Text style={styles.statLabel}>Clases</Text>
+              </View>
 
-                  const updated = { ...prev, [item._id]: newValue };
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>{assignedCount}</Text>
+                <Text style={styles.statLabel}>Asignaciones</Text>
+              </View>
+            </View>
 
-                  schedules.forEach((s) => {
-                    const alreadyAssigned = prev[item._id]?.includes(s._id);
-                    const nowAssigned = newValue.includes(s._id);
+            <View style={styles.searchContainer}>
+              <Text style={styles.searchIcon}>⌕</Text>
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Buscar profesor..."
+                placeholderTextColor={COLORS.muted}
+                style={styles.searchInput}
+                maxFontSizeMultiplier={1.4}
+              />
+              {search.length > 0 && (
+                <TouchableOpacity onPress={() => setSearch("")}>
+                  <Text style={styles.clearSearch}>✕</Text>
+                </TouchableOpacity>
+              )}
+            </View>
 
-                    if (!alreadyAssigned && nowAssigned) {
-                      assignClass(item._id, s._id);
-                    } else if (alreadyAssigned && !nowAssigned) {
-                      unassignClass(s._id);
-                    }
-                  });
+            <Text style={styles.sectionTitle}>
+              Lista de profesores ({filteredUsers.length})
+            </Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyTitle}>
+              {users.length === 0
+                ? "No hay profesores registrados"
+                : "No se encontraron resultados"}
+            </Text>
+            <Text style={styles.emptyDescription}>
+              {users.length === 0
+                ? "Cuando registres profesores aparecerán aquí."
+                : "Prueba con otro nombre."}
+            </Text>
+          </View>
+        }
+        ListFooterComponent={<View style={{ height: 30 }} />}
+      />
 
-                  return updated;
-                });
-              }}
+      <Modal
+        visible={!!selectedTeacher}
+        animationType="slide"
+        transparent
+        onRequestClose={closeTeacherModal}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <View style={styles.modalHandle} />
 
-              items={sortedSchedules.map((s) => ({
-                label: `${s.dayOfWeek} - ${s.time} - ${s.name}`,
-                value: s._id,
-              }))}
-              placeholder="Selecciona horarios"
-              multipleText={(selectedClasses[item._id]?.length || 0) > 0
-                ? `${selectedClasses[item._id].length} horarios seleccionados`
-                : "Selecciona horarios"}
-              style={{ borderColor: "#5a215e", backgroundColor: "#FFF", borderWidth: 3,  }}
-              dropDownContainerStyle={{
-                backgroundColor: "#fff",
-                position: "absolute",
-                maxHeight: 200,
-              }}
-              containerStyle={{
-                marginBottom: openDropdowns[item._id] ? 200 : 20,
-  
-              }}
-              labelStyle={{fontSize:10, fontFamily:'Quicksand-Bold'}}
-              textStyle={{fontSize:10, fontFamily:'Quicksand-Bold'}}
-              listMessageTextStyle={{fontSize:10, fontFamily:'Quicksand-Bold'}}
+            <View style={styles.modalHeader}>
+              <View style={styles.modalHeaderInfo}>
+                <Text style={styles.modalTitle}>Asignar horarios</Text>
+                <Text style={styles.modalSubtitle}>
+                  {selectedTeacher?.name}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={closeTeacherModal}
+                disabled={saving}
+              >
+                <Text style={styles.closeButtonText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.selectionSummary}>
+              <Text style={styles.selectionSummaryText}>
+                {draftClasses.length} horarios seleccionados
+              </Text>
+              <TouchableOpacity
+                onPress={() => setDraftClasses([])}
+                disabled={saving || draftClasses.length === 0}
+              >
+                <Text
+                  style={[
+                    styles.clearSelection,
+                    draftClasses.length === 0 && { opacity: 0.4 },
+                  ]}
+                >
+                  Limpiar
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              value={scheduleSearch}
+              onChangeText={setScheduleSearch}
+              placeholder="Buscar clase, día u hora..."
+              placeholderTextColor={COLORS.muted}
+              style={styles.modalSearch}
+              editable={!saving}
             />
 
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.daysContainer}
+              contentContainerStyle={styles.daysContent}
+            >
+              {availableDays.map((day) => {
+                const active = activeDay === day;
+
+                return (
+                  <TouchableOpacity
+                    key={day}
+                    onPress={() => setActiveDay(day)}
+                    style={[
+                      styles.dayChip,
+                      active && styles.dayChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dayChipText,
+                        active && styles.dayChipTextActive,
+                      ]}
+                    >
+                      {day}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <FlatList
+              data={filteredSchedules}
+              keyExtractor={(item) => item._id}
+              showsVerticalScrollIndicator={false}
+              style={styles.scheduleList}
+              renderItem={({ item }) => {
+                const isSelected = draftClasses.includes(item._id);
+
+                // No permitimos seleccionar una clase que ya pertenece
+                // a otro profesor.
+                const assignedToAnotherTeacher =
+                  !!item.instructorId &&
+                  item.instructorId !== selectedTeacher?._id &&
+                  !isSelected;
+
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.scheduleItem,
+                      isSelected && styles.scheduleItemSelected,
+                      assignedToAnotherTeacher && styles.scheduleItemDisabled,
+                    ]}
+                    onPress={() => {
+                      if (!saving && !assignedToAnotherTeacher) {
+                        toggleClass(item._id);
+                      }
+                    }}
+                    disabled={saving || assignedToAnotherTeacher}
+                    activeOpacity={0.75}
+                  >
+                    <View
+                      style={[
+                        styles.checkbox,
+                        isSelected && styles.checkboxSelected,
+                      ]}
+                    >
+                      {isSelected && (
+                        <Text style={styles.checkmark}>✓</Text>
+                      )}
+                    </View>
+
+                    <View style={styles.scheduleInfo}>
+                      <Text style={styles.scheduleName}>{item.name}</Text>
+                      <Text style={styles.scheduleDetails}>
+                        {item.dayOfWeek} · {item.time}
+                      </Text>
+                      {assignedToAnotherTeacher && (
+                        <Text style={styles.alreadyAssigned}>
+                          Asignada a otro profesor
+                        </Text>
+                      )}
+                    </View>
+
+                    {isSelected && (
+                      <View style={styles.selectedIndicator}>
+                        <Text style={styles.selectedIndicatorText}>
+                          Seleccionado
+                        </Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              }}
+              ListEmptyComponent={
+                <View style={styles.emptySchedules}>
+                  <Text style={styles.emptyDescription}>
+                    No hay horarios disponibles para esta búsqueda.
+                  </Text>
+                </View>
+              }
+            />
+
+            <View style={styles.modalFooter}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={closeTeacherModal}
+                disabled={saving}
+              >
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.saveButton,
+                  saving && styles.saveButtonDisabled,
+                ]}
+                onPress={saveAssignments}
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.saveButtonText}>Guardar cambios</Text>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
-          
-        )}
-      />
-    </View>
-      )}
-    </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    position: 'relative',
-    padding: 20,
-    backgroundColor: "#FFF",
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.background,
   },
-  userContainer: {
-    marginBottom: 25,
-    padding: 15,
-    borderRadius: 10,
-    backgroundColor: "#ffffff",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    elevation: 3,
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
   },
-  userText: {
+  backButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 14,
+  },
+  headerInfo: {
+    flex: 1,
+  },
+  headerTitle: {
+    color: COLORS.white,
+    fontSize: 21,
+    fontWeight: "800",
+  },
+  headerSubtitle: {
+    color: "rgba(255,255,255,0.75)",
+    fontSize: 12,
+    marginTop: 3,
+  },
+  listContent: {
+    paddingHorizontal: 18,
+    paddingTop: 22,
+    paddingBottom: 30,
+  },
+  intro: {
+    marginBottom: 20,
+  },
+  introTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: COLORS.text,
+  },
+  introDescription: {
+    fontSize: 13,
+    color: COLORS.secondary,
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  statsContainer: {
+    flexDirection: "row",
+    marginBottom: 22,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    marginRight: 9,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  statNumber: {
+    fontSize: 23,
+    fontWeight: "800",
+    color: COLORS.primary,
+  },
+  statLabel: {
+    fontSize: 11,
+    color: COLORS.secondary,
+    marginTop: 5,
+    fontWeight: "600",
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    marginBottom: 24,
+    height: 50,
+  },
+  searchIcon: {
+    fontSize: 24,
+    color: COLORS.secondary,
+    marginRight: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.text,
+    outlineStyle: "none" as any,
+  },
+  clearSearch: {
     fontSize: 16,
-    fontWeight: "bold",
-    color: "#333",
-    marginBottom: 10,
+    color: COLORS.secondary,
+    padding: 5,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: COLORS.text,
+    marginBottom: 14,
+  },
+  teacherCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    padding: 17,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  teacherHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  avatarText: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: COLORS.primary,
+  },
+  teacherInfo: {
+    flex: 1,
+  },
+  teacherName: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: COLORS.text,
+  },
+  teacherSubtitle: {
+    fontSize: 12,
+    color: COLORS.secondary,
+    marginTop: 4,
+  },
+  assignedBadge: {
+    backgroundColor: COLORS.successLight,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  assignedNumber: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: COLORS.success,
+  },
+  assignedLabel: {
+    fontSize: 8,
+    fontWeight: "800",
+    color: COLORS.success,
+    marginTop: 2,
+  },
+  cardDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginVertical: 16,
+  },
+  assignmentSummary: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  summaryTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.text,
+  },
+  summaryDescription: {
+    fontSize: 11,
+    color: COLORS.secondary,
+    marginTop: 4,
+  },
+  manageButton: {
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 11,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+  },
+  manageButtonText: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  emptyContainer: {
+    alignItems: "center",
+    paddingVertical: 45,
+    paddingHorizontal: 20,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: COLORS.text,
+    textAlign: "center",
+  },
+  emptyDescription: {
+    fontSize: 13,
+    color: COLORS.secondary,
+    textAlign: "center",
+    marginTop: 8,
+    lineHeight: 20,
+  },
+  centerContent: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 25,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: COLORS.secondary,
+    marginTop: 14,
+  },
+  retryButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    marginTop: 20,
+  },
+  retryButtonText: {
+    color: COLORS.white,
+    fontWeight: "800",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(25,15,30,0.55)",
+    justifyContent: "flex-end",
+  },
+  modalContainer: {
+    height: "91%",
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 25,
+    borderTopRightRadius: 25,
+    paddingTop: 10,
+    paddingHorizontal: 18,
+    paddingBottom: 18,
+  },
+  modalHandle: {
+    width: 42,
+    height: 5,
+    borderRadius: 5,
+    backgroundColor: "#D8D2DC",
+    alignSelf: "center",
+    marginBottom: 17,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 17,
+  },
+  modalHeaderInfo: {
+    flex: 1,
+  },
+  modalTitle: {
+    fontSize: 19,
+    fontWeight: "800",
+    color: COLORS.text,
+  },
+  modalSubtitle: {
+    fontSize: 13,
+    color: COLORS.secondary,
+    marginTop: 4,
+  },
+  closeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: "#EEEAF0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeButtonText: {
+    color: COLORS.secondary,
+    fontSize: 17,
+  },
+  selectionSummary: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: COLORS.primaryLight,
+    padding: 13,
+    borderRadius: 12,
+    marginBottom: 13,
+  },
+  selectionSummaryText: {
+    color: COLORS.primary,
+    fontWeight: "800",
+    fontSize: 12,
+  },
+  clearSelection: {
+    color: COLORS.danger,
+    fontWeight: "700",
+    fontSize: 12,
+  },
+  modalSearch: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 46,
+    fontSize: 13,
+    color: COLORS.text,
+    marginBottom: 13,
+  },
+  daysContainer: {
+    maxHeight: 42,
+    marginBottom: 13,
+  },
+  daysContent: {
+    alignItems: "center",
+  },
+  dayChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  dayChipActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  dayChipText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: COLORS.secondary,
+  },
+  dayChipTextActive: {
+    color: COLORS.white,
+  },
+  scheduleList: {
+    flex: 1,
+  },
+  scheduleItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: COLORS.white,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 13,
+    marginBottom: 9,
+  },
+  scheduleItemSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+  scheduleItemDisabled: {
+    opacity: 0.48,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    borderWidth: 1.5,
+    borderColor: "#C9C1CD",
+    marginRight: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  checkmark: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  scheduleInfo: {
+    flex: 1,
+  },
+  scheduleName: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: COLORS.text,
+  },
+  scheduleDetails: {
+    fontSize: 11,
+    color: COLORS.secondary,
+    marginTop: 5,
+  },
+  alreadyAssigned: {
+    color: COLORS.danger,
+    fontSize: 10,
+    fontWeight: "700",
+    marginTop: 4,
+  },
+  selectedIndicator: {
+    backgroundColor: COLORS.successLight,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  selectedIndicatorText: {
+    color: COLORS.success,
+    fontSize: 9,
+    fontWeight: "800",
+  },
+  emptySchedules: {
+    padding: 30,
+    alignItems: "center",
+  },
+  modalFooter: {
+    flexDirection: "row",
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    marginTop: 8,
+  },
+  cancelButton: {
+    flex: 1,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: "#EEEAF0",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 10,
+  },
+  cancelButtonText: {
+    color: COLORS.secondary,
+    fontWeight: "800",
+    fontSize: 13,
+  },
+  saveButton: {
+    flex: 1.5,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  saveButtonDisabled: {
+    opacity: 0.65,
+  },
+  saveButtonText: {
+    color: COLORS.white,
+    fontWeight: "800",
+    fontSize: 13,
   },
 });

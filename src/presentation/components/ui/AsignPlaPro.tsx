@@ -7,6 +7,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HOST_URL } from '../../../../utils/envconfig';
 import DropDownPicker from 'react-native-dropdown-picker';
+import PlanPicker from './enrrolment/PlanPicker';
+import { PLANES_DURACION } from '../../../constants/plans';
 import stylesAdmin from './styles/stylesAdmin';
 
 interface Props {
@@ -40,7 +42,7 @@ const AsignPlaPro: React.FC<Props> = ({data,  visible, onClose }) => {
     const [isAdmin, setIsAdmin] = useState(false);
     const [loading, setLoading] = useState(true);
       const [openDropdowns, setOpenDropdowns] = useState<{ [key: string]: boolean }>({});
-        const [selectedPlan, setSelectedPlan] = useState<{ [key: string]: string }>({});
+        const [selectedPlan, setSelectedPlan] = useState<{ [key: string]: PlanNombre }>({});
       
     
       
@@ -181,30 +183,13 @@ const AsignPlaPro: React.FC<Props> = ({data,  visible, onClose }) => {
                                 <Text maxFontSizeMultiplier={1} style={stylesAdmin.userTextDias}>{item.planDuration} días</Text>
                             </View>
                             } 
-                            <DropDownPicker
-                                zIndex={1000}
-                                    zIndexInverse={3000}
-                                    listMode='SCROLLVIEW'
-                                    dropDownDirection='AUTO'
-                                    open={openDropdowns[item._id] || false}
-                                    setOpen={getOpenSetter(item._id)} 
-                                    value={selectedPlan[item._id] || null}
-                                    setValue={(callback) => {
-                                    const value = typeof callback === 'function' ? callback(selectedPlan[item._id]) : callback;
-                                    const duration = planesConDuracion[value as PlanNombre];
-                                    if (typeof duration === 'number') {
-                                        updateUserPlan(item._id, value, duration);
-                                        setSelectedPlan(prev => ({ ...prev, [item._id]: value }));
-                                    }
-                                
-
-                                    }}
-                                    items={uniquePlanes}
-                                    placeholder="Selecciona un plan"
-                                    style={{ borderColor: '#5a215e',backgroundColor: '#FFF', borderWidth:3}}
-                                    dropDownContainerStyle={{  backgroundColor: '#fff',  position: 'absolute', zIndex: 2000, maxHeight:600, }}
-                                    containerStyle={{ marginBottom: openDropdowns[item._id] ? 320 : 20, position: 'relative', zIndex: 3000,}}
-                                    textStyle={{fontSize:10, fontFamily:'Quicksand-Bold'}}
+                                <PlanPicker
+                                value={selectedPlan[item._id] ?? null}
+                                onChange={(plan) => {
+                                    updateUserPlan(item._id, plan, PLANES_DURACION[plan]);
+                                    setSelectedPlan(prev => ({ ...prev, [item._id]: plan }));
+                                }}
+                                textStyle={{ fontSize: 10, fontFamily: 'Quicksand-Bold' }}
                                 />
                             </View>
                             )}

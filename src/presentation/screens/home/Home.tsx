@@ -136,9 +136,17 @@ export const HomeScreen = () => {
   };
   const handleLogout = async () => {
     try {
-      await AsyncStorage.removeItem('token');
-      await AsyncStorage.removeItem('role');
-      navigation.navigate('Landing');
+      await AsyncStorage.multiRemove([
+        'token',
+        'role',
+        'userId',
+        'rememberSession',
+      ]);
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Landing' }],
+      });
     } catch (error) {
     }
   };

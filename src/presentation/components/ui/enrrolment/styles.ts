@@ -9,6 +9,14 @@ export const C = {
 };
 
 export const s = StyleSheet.create({
+  dayRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+dayChip: {
+  paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5,
+  borderColor: C.border, backgroundColor: C.surface, cursor: 'pointer',
+} as any,
+dayChipOn: { borderColor: C.primary, backgroundColor: C.primaryDark },
+dayChipText: { color: C.text, fontSize: 13, fontWeight: '700' },
+dayChipTextOn: { color: '#FFFFFF' },
   overlay: { flex: 1, backgroundColor: C.overlay, justifyContent: 'center', alignItems: 'center', padding: 16 },
   card: {
     width: '100%', maxWidth: 520, maxHeight: '92%', backgroundColor: C.surface,

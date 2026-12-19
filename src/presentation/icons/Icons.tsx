@@ -8,7 +8,7 @@ export const Calendario = ({color = '#544444 '}) => <Ionicons name='calendar' co
 export const Setting = () => <Ionicons name='settings' color={'#544444'} size={15} />;
 export const List = () => <Ionicons name='list' color={'#544444'} size={15} />;
 export const Add = () => <Ionicons name='add-circle' color={'#D9A404'} size={30} style={{ padding: 10 }} />;
-export const Add2 = () => <Ionicons name='add-circle' color={'#fff'} size={20} style={{ padding: 10 }} />;
+export const Add2 = ({color='FFF'}) => <Ionicons name='add-circle' color={color} size={20} style={{ padding: 10 }} />;
 export const Googleicon = () => <Ionicons name='logo-google' color={'white'} size={30} />
 export const Set = ({ color = '#FFF'}) => (<Ionicons name='log-in-outline' color={color} size={30} />);
 export const Facebook = () => <Ionicons name='logo-facebook' color={'#3b5998'} size={30} />
@@ -22,9 +22,9 @@ export const Form = ({color='#11688C', size=30}) => <MateriaCommunityIcons name=
 export const ListForm = () => <MateriaCommunityIcons name='list-status' color={'#11688C'} size={30}/>
 export const Profesores = () => <MateriaCommunityIcons name='calendar-account' color={'#11688C'} size={30}/>
 export const Clock =() => <MateriaCommunityIcons name='clock-check-outline' color={'#D9A404'} size={25}/>
-export const Key = () => <MateriaCommunityIcons name='key' color={"#11688C"} size={25} />
-export const Card =() => <MateriaCommunityIcons name='credit-card' color={'#D9A404'} size={25} />
-export const Cash = () => <MateriaCommunityIcons name='cash' color={'#00a653'} size={25} />
+export const Key = ({color = '#11688C', size = 25}) => <MateriaCommunityIcons name='key' color={color} size={size} />
+export const Card =({color = '#D9A404', size = 25}) => <MateriaCommunityIcons name='credit-card' color={color} size={size} />
+export const Cash = ({color = '#00a653', size = 25}) => <MateriaCommunityIcons name='cash' color={color} size={size} />
 export const Check = () => <MateriaCommunityIcons name='check' color={'#00a653'} size={30} />
 export const Close = () => <MateriaCommunityIcons name='close' color={'#cc1818'} size={30} />
 export const Arrow = ({color = '#11688C'}) => <Ionicons name='arrow-back' color={color} size={30} />

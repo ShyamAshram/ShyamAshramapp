@@ -21,9 +21,10 @@ interface Props {
   error: string | null;
   onBack: () => void;
   onConfirm: () => void;
+  classLabel: string
 }
 
-const ConfirmStep: React.FC<Props> = ({ student, planLabel, noPlan, selectedClass, submitting, error, onBack, onConfirm }) => (
+const ConfirmStep: React.FC<Props> = ({ student, planLabel, noPlan, selectedClass, submitting, error, onBack, onConfirm, classLabel }) => (
   <>
     <Body>
       {error && <Banner tone="danger">{error}</Banner>}
@@ -35,7 +36,7 @@ const ConfirmStep: React.FC<Props> = ({ student, planLabel, noPlan, selectedClas
       <View style={s.summaryCard}>
         <Row label="ESTUDIANTE" value={student.name} meta={student.email} />
         <Row label="PLAN" value={planLabel} />
-        <Row label="CLASE DE HOY" value={selectedClass.name} meta={`${selectedClass.time} · ${selectedClass.instructor}`} last />
+        <Row label={classLabel} value={selectedClass.name} meta={`${selectedClass.time} · ${selectedClass.instructor}`} last />
       </View>
     </Body>
     <Footer

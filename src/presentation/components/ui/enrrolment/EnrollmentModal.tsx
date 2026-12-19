@@ -30,21 +30,31 @@ const EnrollmentModal: React.FC<Props> = ({ visible, onClose }) => {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [today, setToday] = useState(DIAS[new Date().getDay()]);
+  const [day, setDay] = useState(today); // día cuya clase se está eligiendo
+
 
   // Día y clases se calculan al abrir, no al montar
   useEffect(() => {
     if (!visible) return;
-    const dia = DIAS[new Date().getDay()];
-    setToday(dia);
-    setLoadingClasses(true);
-    axios
-      .get(`${HOST_URL}/api/classes/${dia}`)
-      .then(res => setClasses(res.data))
-      .catch(e => { console.error('Error fetching class schedules:', e); setClasses([]); })
-      .finally(() => setLoadingClasses(false));
+    const hoy = DIAS[new Date().getDay()];
+    setToday(hoy);
+    setDay(hoy);
   }, [visible]);
 
+  useEffect(() => {
+    if (!visible) return;
+    let cancelled = false;
+    setLoadingClasses(true);
+    axios
+      .get(`${HOST_URL}/api/classes/${encodeURIComponent(day)}`)
+      .then(res => { if (!cancelled) setClasses(res.data); })
+      .catch(e => { console.error('Error fetching class schedules:', e); if (!cancelled) setClasses([]); })
+      .finally(() => { if (!cancelled) setLoadingClasses(false); });
+    return () => { cancelled = true; };
+  }, [visible, day]);
+
   const reset = useCallback(() => {
+    setDay(today);
     setStep('start');
     setHistory([]);
     setStudent(null);
@@ -83,6 +93,21 @@ const EnrollmentModal: React.FC<Props> = ({ visible, onClose }) => {
       goNext(needsPlan ? 'plan' : 'class');
     }
   };
+  const handleDayChange = (d: string) => {
+  setDay(d);
+  setSelectedClass(null);
+};
+
+// 7 días empezando en hoy
+const dayOptions = useMemo(() => {
+  const start = DIAS.indexOf(today);
+  return Array.from({ length: 7 }, (_, i) => {
+    const value = DIAS[(start + i) % 7];
+    return { value, label: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : value };
+  });
+}, [today]);
+
+const isToday = day === today;
 
   // Plan efectivo: el elegido en este flujo o el que ya tenía
   const effectivePlan = plan ?? student?.plan ?? NO_PLAN;
@@ -108,7 +133,7 @@ const EnrollmentModal: React.FC<Props> = ({ visible, onClose }) => {
       }
       await axios.post(
         `${HOST_URL}/api/classes/registerStudent`,
-        { classId: selectedClass._id, studentId: student._id, dayOfWeek: today },
+        { classId: selectedClass._id, studentId: student._id, dayOfWeek: day },
         { headers },
       );
 
@@ -124,13 +149,14 @@ const EnrollmentModal: React.FC<Props> = ({ visible, onClose }) => {
 
   const firstName = student?.name.split(' ')[0] ?? '';
   const header = {
-    start:   { title: '¿A quién inscribes?', subtitle: `Clase de hoy · ${today}`, current: undefined },
+    start: { title: '¿A quién inscribes?', subtitle: `Hoy es ${today}`, current: undefined },
+    class: { title: isToday ? 'Clase de hoy' : `Clase del ${day}`, subtitle: day, current: 3 },
     new:     { title: 'Estudiante nuevo', subtitle: undefined, current: 1 },
     search:  { title: 'Buscar estudiante', subtitle: 'Personas que ya tienen cuenta', current: 1 },
     plan:    { title: `Plan de ${firstName}`, subtitle: undefined, current: 2 },
-    class:   { title: 'Clase de hoy', subtitle: today, current: 3 },
     confirm: { title: 'Confirmar inscripción', subtitle: undefined, current: 4 },
     done:    { title: 'Inscripción confirmada', subtitle: undefined, current: undefined },
+    
   }[step];
 
   const renderStep = () => {
@@ -159,9 +185,12 @@ const EnrollmentModal: React.FC<Props> = ({ visible, onClose }) => {
       case 'class':
         return (
           <ClassStep
+            days={dayOptions}
+            day={day}
+            isToday={isToday}
+            onDayChange={handleDayChange}
             classes={classes}
             loading={loadingClasses}
-            dayName={today}
             selected={selectedClass}
             planLabel={planLabel}
             onSelect={setSelectedClass}
@@ -174,6 +203,7 @@ const EnrollmentModal: React.FC<Props> = ({ visible, onClose }) => {
       case 'confirm':
         return student && selectedClass ? (
           <ConfirmStep
+            classLabel={isToday ? 'CLASE DE HOY' : `CLASE DEL ${day.toUpperCase()}`}
             student={student}
             planLabel={planLabel}
             noPlan={noPlan}
@@ -192,7 +222,8 @@ const EnrollmentModal: React.FC<Props> = ({ visible, onClose }) => {
               <View style={s.doneIcon}><Text style={s.doneIconText}>✓</Text></View>
               <Text style={s.doneTitle}>{student?.name}</Text>
               <Text style={s.doneText}>
-                Quedó registrada la inscripción a {selectedClass?.name} · {selectedClass?.time}.
+                Quedó registrada la inscripción a {selectedClass?.name} · {selectedClass?.time}
+                {isToday ? '' : ` (${day})`}.
               </Text>
               {noPlan && <Banner tone="warn">Sin plan activo: recuerda registrar su pago.</Banner>}
             </Body>

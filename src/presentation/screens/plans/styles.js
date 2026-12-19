@@ -150,7 +150,51 @@ const styles = StyleSheet.create({
       padding:15,
       borderBottomWidth:1,
       borderColor:'#eee'
-    }
+    },
+
+stripeContainer: {
+  backgroundColor: '#FFFFFF',
+  padding: 20,
+  borderRadius: 16,
+  margin: 15,
+},
+stripeTitle: {
+  fontSize: 18,
+  fontWeight: 'bold',
+  marginBottom: 15,
+  color: '#263c59',
+},
+stripeButton: {
+  backgroundColor: '#263c59',
+  padding: 15,
+  borderRadius: 10,
+  marginTop: 20,
+  alignItems: 'center',
+},
+stripeButtonText: {
+  color: '#FFFFFF',
+  fontWeight: 'bold',
+},
+disabledButton: {
+  opacity: 0.5,
+},
+errorMessage: {
+  color: '#c62828',
+  marginTop: 12,
+},
+messageContainer: {
+  backgroundColor: '#F1F5F9',
+  padding: 14,
+  marginHorizontal: 15,
+  marginTop: 12,
+  borderRadius: 10,
+},
+messageText: {
+  color: '#334155',
+  textAlign: 'center',
+  fontSize: 13,
+},
+
   });
 
   export default styles;

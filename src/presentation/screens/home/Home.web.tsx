@@ -8,6 +8,7 @@ import {
   Image,
   Pressable,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
@@ -15,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { Book, Notification, Set } from '../../icons/Icons';
+import { Book, Notification, Set, WhatsApp } from '../../icons/Icons';
 import { Title } from '../../components/ui/Title';
 import ImageSlider from '../../components/ui/Slide';
 import Footer from '../../components/ui/Foot';
@@ -55,6 +56,21 @@ export const HomeScreen = () => {
   const [daysLeft, setDaysLeft] = useState(0);
   const [notificationCount, setNotificationCount] = useState(0);
   const [plans, setPlans] = useState<any[]>([]);
+
+  const handleWhatsApp = async () => {
+  const phone = '573165816082';
+  const message = encodeURIComponent(
+    'Hola, quisiera recibir información sobre los planes y servicios.'
+  );
+
+  const url = `https://wa.me/${phone}?text=${message}`;
+
+  try {
+    await Linking.openURL(url);
+  } catch (error) {
+    console.log('Error al abrir WhatsApp:', error);
+  }
+};
 
   const getPlans = async () => {
     try {
@@ -219,8 +235,7 @@ export const HomeScreen = () => {
       return;
     }
 
-    navigation.navigate(routeName, {
-      planId: selectedPlan._id,
+    navigation.navigate('PlanDetails', {
       userId,
       plan: selectedPlan,
     });
@@ -356,7 +371,37 @@ export const HomeScreen = () => {
         >
           <Footer />
         </View>
+              {/* BOTÓN FLOTANTE WHATSAPP */}
+      <TouchableOpacity
+        onPress={handleWhatsApp}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Contactar por WhatsApp"
+        style={{
+          position: 'absolute',
+          right: 20,
+          bottom: Math.max(insets.bottom, 16) + 30,
+          backgroundColor: '#25D366',
+          height: 56,
+          width: 56,
+          paddingHorizontal: 10,
+          borderRadius: 30,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: 0.25,
+          shadowRadius: 5,
+          zIndex: 999,
+        }}
+      >
+        <WhatsApp />
+
+      </TouchableOpacity>
       </ScrollView>
+      
     </View>
   );
 };

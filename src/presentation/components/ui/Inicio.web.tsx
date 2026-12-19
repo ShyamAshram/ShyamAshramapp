@@ -28,6 +28,7 @@ export const Inicio = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   
 
   const validateEmail = (value: string) => {
@@ -77,7 +78,11 @@ export const Inicio = () => {
 
       await AsyncStorage.setItem('token', token);
       await AsyncStorage.setItem('role', user.role ?? '');
-      if (user._id) {
+      await AsyncStorage.setItem(
+        'rememberSession',
+        rememberMe ? 'true' : 'false'
+      );
+        if (user._id) {
         await AsyncStorage.setItem('userId', user._id);
       }
 
@@ -150,6 +155,34 @@ export const Inicio = () => {
             <Text style={g.link}>{showPassword ? 'Ocultar' : 'Mostrar'}</Text>
           </TouchableOpacity>
         </View>
+        <TouchableOpacity
+          onPress={() => setRememberMe(prev => !prev)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            alignSelf: 'flex-start',
+            gap: 8,
+          }}
+        >
+          <View
+            style={{
+              width: 19,
+              height: 19,
+              borderWidth: 1,
+              borderColor: colors.primary,
+              borderRadius: 4,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: rememberMe ? colors.primary : 'transparent',
+            }}
+          >
+            {rememberMe && (
+              <Text style={{ color: '#FFFFFF', fontSize: 13 }}>✓</Text>
+            )}
+          </View>
+
+          <Text style={g.body}>Mantener sesión iniciada</Text>
+        </TouchableOpacity>
 
         {error ? <Text accessibilityRole="alert" style={g.errorText}>{error}</Text> : null}
 

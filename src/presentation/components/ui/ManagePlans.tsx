@@ -30,6 +30,7 @@ interface Plan {
   currency: string;
   interval: PlanInterval;
   active: boolean;
+  features?: string[];
 }
 
 interface PlanForm {
@@ -40,6 +41,7 @@ interface PlanForm {
   currency: string;
   interval: PlanInterval;
   active: boolean;
+  features: string[];
 }
 
 const COLORS = {
@@ -64,6 +66,7 @@ const EMPTY_FORM: PlanForm = {
   currency: 'COP',
   interval: 'month',
   active: true,
+  features: [], 
 };
 
 const formatPrice = (value: number, currency = 'COP') => {
@@ -158,6 +161,7 @@ export default function ManagePlans() {
       currency: plan.currency || 'COP',
       interval: plan.interval || 'month',
       active: plan.active,
+      features: plan.features?.length ? [...plan.features] : [],
     });
 
     setMessage('');
@@ -178,6 +182,20 @@ export default function ManagePlans() {
       [field]: value,
     }));
   };
+  const addFeature = () =>
+  setForm((prev:any) => ({ ...prev, features: [...prev.features, ''] }));
+
+  const updateFeature = (index: number, value: string) =>
+    setForm((prev:any) => ({
+      ...prev,
+      features: prev.features.map((f:string, i:number) => (i === index ? value : f)),
+    }));
+
+  const removeFeature = (index: number) =>
+    setForm((prev:any) => ({
+      ...prev,
+      features: prev.features.filter((_:any, i:number) => i !== index),
+    }));
 
   const savePlan = async () => {
     setError('');
@@ -509,6 +527,38 @@ export default function ManagePlans() {
                 style={[styles.input, styles.descriptionInput]}
                 multiline
               />
+
+              <Text style={styles.fieldLabel}>Qué incluye el plan</Text>
+
+                {form?.features.map((feature, index) => (
+                  <View key={index} style={styles.featureRow}>
+                    <TextInput
+                      value={feature}
+                      onChangeText={(value) => updateFeature(index, value)}
+                      placeholder="Ej. Acceso a 4 clases al mes"
+                      placeholderTextColor="#AAA49A"
+                      style={[styles.input, { flex: 1 }]}
+                    />
+                    <TouchableOpacity
+                      onPress={() => removeFeature(index)}
+                      style={styles.removeFeatureButton}
+                      disabled={saving}
+                    >
+                      <Text style={styles.closeText}>×</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))}
+
+                <TouchableOpacity
+                  style={styles.addFeatureButton}
+                  onPress={addFeature}
+                  disabled={saving}
+                >
+                  <Text style={styles.addFeatureText}>+ Agregar beneficio</Text>
+                </TouchableOpacity>
+                <Text style={styles.helperText}>
+                  Si no agregas ninguno, se mostrarán los beneficios generales.
+                </Text>
 
               <Text style={styles.fieldLabel}>
                 Precio en efectivo (COP)
@@ -1056,4 +1106,32 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
+  featureRow: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+  marginBottom: 8,
+},
+removeFeatureButton: {
+  width: 42,
+  height: 42,
+  borderRadius: 12,
+  backgroundColor: COLORS.accent,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+addFeatureButton: {
+  paddingVertical: 12,
+  borderRadius: 12,
+  borderWidth: 1,
+  borderStyle: 'dashed',
+  borderColor: COLORS.primary,
+  alignItems: 'center',
+  marginTop: 2,
+},
+addFeatureText: {
+  color: COLORS.primaryDark,
+  fontSize: 12,
+  fontWeight: '800',
+},
 });

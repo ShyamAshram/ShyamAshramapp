@@ -31,14 +31,27 @@ import CheckLogin from '../components/CheckLogin';
 import RecuperarContrasena from '../components/RecuperarContrasena';
 import ClassDay from '../screens/horario/ClassDay';
 import ManagePlans from '../components/ui/ManagePlans';
+import ManageSchedules from '../components/ui/ManageSchedules';
+import PlanDetails from '../screens/plans/PlanDetails';
+
 
 const Stack = createStackNavigator();
 
-export default function Navigator() {
+interface NavigatorProps {
+  initialRouteName?: string;
+}
+
+export default function Navigator({
+  initialRouteName = 'Landing',
+}: NavigatorProps) {
   return (
     <Stack.Navigator
-      initialRouteName="Landing"
-      screenOptions={{ animation: 'none', gestureEnabled: false, headerShown: false }}
+      initialRouteName={initialRouteName}
+      screenOptions={{
+        animation: 'none',
+        gestureEnabled: false,
+        headerShown: false,
+      }}
     >
       <Stack.Screen name="Landing" component={Landing} />
       <Stack.Screen name="CheckLogin" component={CheckLogin} />
@@ -60,20 +73,23 @@ export default function Navigator() {
       <Stack.Screen name='Viernes1' component={Viernes1} />
       <Stack.Screen name='Sabado1' component={Sabado1} />
       <Stack.Screen name='Alerts' component={Alerts} />
-      <Stack.Screen name='Plan3' component={Plan3} />
-      <Stack.Screen name='Plans' component={Plans} />
-      <Stack.Screen name='Plan2' component={Plan2} />
-      <Stack.Screen name='Plan4' component={Plan4} />
-      <Stack.Screen name='Plan5' component={Plan5} /> 
-      <Stack.Screen name='Plan6' component={Plan6} /> 
+    
       <Stack.Screen name='Prof' component={Profe} />
       <Stack.Screen name="AttendanceListScreen" component={AttendanceListScreen} />
       <Stack.Screen name="Profesores" component={Profesores} />
       <Stack.Screen name="Excel" component={Excel} />
-        <Stack.Screen
-          name="ManagePlans"
-          component={ManagePlans}
-        />
+      <Stack.Screen
+        name="ManagePlans"
+        component={ManagePlans}
+      />
+      <Stack.Screen
+        name="ManageSchedules"
+        component={ManageSchedules}
+      />
+      <Stack.Screen
+        name="PlanDetails"
+        component={PlanDetails}
+      />
 
     </Stack.Navigator>
   );

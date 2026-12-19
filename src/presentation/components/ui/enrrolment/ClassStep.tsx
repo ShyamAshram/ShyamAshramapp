@@ -7,16 +7,19 @@ import { C, s } from './styles';
 interface Props {
   classes: ClassSchedule[];
   loading: boolean;
-  dayName: string;
+  days: { value: string; label: string }[];
+  day: string;
+  isToday: boolean;
   selected: ClassSchedule | null;
   planLabel: string;
+  onDayChange: (d: string) => void;
   onSelect: (c: ClassSchedule) => void;
   onChangePlan: () => void;
   onBack: () => void;
   onNext: () => void;
 }
 
-const ClassStep: React.FC<Props> = ({ classes, loading, dayName, selected, planLabel, onSelect, onChangePlan, onBack, onNext }) => (
+const ClassStep: React.FC<Props> = ({ classes, loading, days, day, isToday, selected, planLabel, onDayChange, onSelect, onChangePlan, onBack, onNext }) => (
   <>
     <Body>
       <View style={s.planLine}>
@@ -25,11 +28,29 @@ const ClassStep: React.FC<Props> = ({ classes, loading, dayName, selected, planL
           <Text style={s.link}>Cambiar</Text>
         </TouchableOpacity>
       </View>
+      <View style={s.dayRow}>
+        {days.map(d => {
+          const on = d.value === day;
+          return (
+            <TouchableOpacity
+              key={d.value}
+              style={[s.dayChip, on && s.dayChipOn]}
+              onPress={() => onDayChange(d.value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+            >
+              <Text style={[s.dayChipText, on && s.dayChipTextOn]}>{d.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       {loading && <ActivityIndicator color={C.primary} style={{ marginVertical: 20 }} />}
 
       {!loading && classes.length === 0 && (
-        <Text style={s.hint}>No hay clases programadas para hoy ({dayName}).</Text>
+        <Text style={s.hint}>
+          {isToday ? `No hay clases programadas para hoy (${day}).` : `No hay clases programadas para el ${day}.`}
+        </Text>
       )}
 
       {!loading && classes.map(c => {

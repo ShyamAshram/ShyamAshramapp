@@ -96,9 +96,17 @@ export const AdminScreen = () => {
 
   const handleLogout = async () => {
     try {
-      await AsyncStorage.removeItem('token');
-      await AsyncStorage.removeItem('role');
-      navigation.navigate('Landing');
+      await AsyncStorage.multiRemove([
+        'token',
+        'role',
+        'userId',
+        'rememberSession',
+      ]);
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'Landing' }],
+      });
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
     }
@@ -143,6 +151,13 @@ export const AdminScreen = () => {
           icon: <Form />,
           route: 'ManagePlans',
           label: 'CATÁLOGO',
+        },
+        {
+          title: 'Horarios de clases',
+          description: 'Consulta y modifica los días, fechas y horas de las clases.',
+          icon: <Form />,
+          route: 'ManageSchedules',
+          label: 'HORARIOS',
         },
         {
           title: 'Profesores',

@@ -60,8 +60,8 @@ function Landing(): React.JSX.Element {
         started.current = true;
 
         const sound = new Audio(SoundUrl);
-        sound.volume = 0.4;
-        sound.play().catch(() => {}); // bloqueado: sigue sin sonido
+        console.log('cuenco url:', SoundUrl);
+        sound.play().catch(e => console.warn('cuenco:', e.name, e.message));
 
         Animated.sequence([
           timing(appear, 600),

@@ -361,7 +361,7 @@ export const HomeScreen = () => {
         </View>
 
         {/* FOOTER */}
-        <View
+        {/* <View
           style={{
             width: '100%',
             justifyContent: 'flex-start',
@@ -370,8 +370,7 @@ export const HomeScreen = () => {
           }}
         >
           <Footer />
-        </View>
-              {/* BOTÓN FLOTANTE WHATSAPP */}
+        </View> */}
       <TouchableOpacity
         onPress={handleWhatsApp}
         activeOpacity={0.85}

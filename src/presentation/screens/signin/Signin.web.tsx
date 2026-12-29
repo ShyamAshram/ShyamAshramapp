@@ -31,9 +31,7 @@ export const Signin = () => {
         <Registro />
       </View>
 
-      <View style={{ paddingBottom: insets.bottom }}>
-        <Footer />
-      </View>
+
     </View>
   );
 };

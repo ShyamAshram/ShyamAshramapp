@@ -8,12 +8,23 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import axios from 'axios';
 import { useNavigation } from '@react-navigation/native';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { HOST_URL } from '../../../../web/env.web';
 import LogoUrl from '../../assets/logo.svg?url';
+const c = { plum: '#5A215E', ivory: '#FBF8F1', line: '#D9CCDA', error: '#B3261E' };
+const font = 'Quicksand';
+
+type FieldProps = React.ComponentProps<typeof TextInput> & {
+  label: string;
+  error?: string;
+  right?: React.ReactNode;
+};
+
+
 
 export const Registro = () => {
   const navigation = useNavigation<any>();
@@ -26,32 +37,26 @@ export const Registro = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleRegister = async () => {
     setError('');
     setSuccess('');
 
-    if (!name.trim() || !email.trim() || !password || !phonenumber || !birthDate) {
-      setError('Completa todos los campos.');
-      return;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Ingresa un correo electrónico válido.');
-      return;
-    }
-
-    if (password.length < 4) {
-      setError('La contraseña debe tener al menos 4 caracteres.');
-      return;
-    }
+    
 
     const phoneNumberParsed = parsePhoneNumberFromString(phonenumber, 'CO');
 
-    if (!phoneNumberParsed || !phoneNumberParsed.isValid()) {
-      setError('Número de teléfono no válido.');
-      return;
-    }
+    const next: Record<string, string> = {};
+    if (!name.trim()) next.name = 'Escribe tu nombre completo.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Escribe un correo válido.';
+    if (password.length < 4) next.password = 'Usa al menos 4 caracteres.';
+    if (!phoneNumberParsed?.isValid()) next.phone = 'Escribe un número de teléfono válido.';
+    if (!birthDate) next.birthDate = 'Elige tu fecha de nacimiento.';
+
+    setErrors(next);
+    if (!phoneNumberParsed || Object.keys(next).length) return;
 
     setLoading(true);
 
@@ -85,167 +90,86 @@ export const Registro = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.logoContainer}>
-        <Image
-          source={{ uri: LogoUrl }}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-      </View>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.column}>
+        <Image source={{ uri: LogoUrl }} style={styles.logo} resizeMode="contain" />
+        <Text style={styles.title}>Crea tu cuenta</Text>
 
-      <View style={styles.form}>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          style={styles.input}
-          placeholder="Nombre completo"
-          placeholderTextColor="#5A215E"
-        />
+        <Field label="Nombre completo" value={name} onChangeText={setName} error={errors.name} />
+        <Field label="Correo electrónico" value={email} onChangeText={setEmail} error={errors.email}
+          keyboardType="email-address" autoCapitalize="none" />
+        <Field label="Contraseña" value={password} onChangeText={setPassword} error={errors.password}
+          secureTextEntry={!showPassword}
+          right={
+            <TouchableOpacity onPress={() => setShowPassword(v => !v)} accessibilityRole="button">
+              <Text style={styles.link}>{showPassword ? 'Ocultar' : 'Mostrar'}</Text>
+            </TouchableOpacity>
+          } />
+        <Field label="Número de teléfono" value={phonenumber} onChangeText={setPhoneNumber}
+          error={errors.phone} keyboardType="phone-pad" maxLength={10} />
 
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          style={styles.input}
-          placeholder="Correo electrónico"
-          placeholderTextColor="#5A215E"
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          style={styles.input}
-          placeholder="Contraseña"
-          placeholderTextColor="#5A215E"
-          secureTextEntry
-        />
-
-        <TextInput
-          value={phonenumber}
-          onChangeText={setPhoneNumber}
-          style={styles.input}
-          placeholder="Número de teléfono"
-          placeholderTextColor="#5A215E"
-          keyboardType="phone-pad"
-          maxLength={10}
-        />
-
-        <View style={styles.dateContainer}>
-          <Text style={styles.dateLabel}>Fecha de nacimiento</Text>
-          <input
-            type="date"
-            value={birthDate}
-            max={new Date().toISOString().split('T')[0]}
-            onChange={(event) => setBirthDate(event.target.value)}
-            style={{
-              width: '100%',
-              height: 42,
-              border: 'none',
-              outline: 'none',
-              backgroundColor: 'transparent',
-              color: '#5A215E',
-              fontSize: 15,
-            }}
-          />
+        <View>
+          <Text style={styles.label}>Fecha de nacimiento</Text>
+          <View style={[styles.box, !!errors.birthDate && styles.boxError]}>
+            <input
+              type="date"
+              aria-label="Fecha de nacimiento"
+              value={birthDate}
+              max={new Date().toISOString().split('T')[0]}
+              onChange={e => setBirthDate(e.target.value)}
+              style={{ width: '100%', border: 'none', background: 'transparent',
+                color: c.plum, fontFamily: font, fontSize: 16 }}
+            />
+          </View>
+          {!!errors.birthDate && <Text style={styles.error}>{errors.birthDate}</Text>}
         </View>
+
+        {!!error && <Text style={styles.error}>{error}</Text>}
+        {!!success && <Text style={styles.success}>{success}</Text>}
+
+        <TouchableOpacity disabled={loading} onPress={handleRegister}
+          style={[styles.button, loading && styles.disabled]} accessibilityRole="button">
+          {loading
+            ? <ActivityIndicator color="white" />
+            : <Text style={styles.buttonText}>Crear cuenta</Text>}
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => navigation.navigate('Login')} accessibilityRole="link">
+          <Text style={styles.footer}>¿Ya tienes cuenta? <Text style={styles.link}>Inicia sesión</Text></Text>
+        </TouchableOpacity>
       </View>
-
-      {!!error && <Text style={styles.error}>{error}</Text>}
-      {!!success && <Text style={styles.success}>{success}</Text>}
-
-      <TouchableOpacity
-        disabled={loading}
-        style={[styles.button, loading && styles.disabled]}
-        onPress={handleRegister}
-      >
-        <Text style={styles.buttonText}>
-          {loading ? 'Registrando...' : 'Registrar'}
-        </Text>
-      </TouchableOpacity>
-
-      {loading && <ActivityIndicator size="large" color="#5A215E" />}
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    backgroundColor: 'white',
-    paddingBottom: 100,
-  },
-  logoContainer: {
-    width: '100%',
-    height: 180,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 55,
-  },
-  logo: {
-    width: 250,
-    height: 160,
-  },
-  form: {
-    width: '100%',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-  },
-  input: {
-    width: '100%',
-    height: 45,
-    borderColor: 'gray',
-    borderWidth: 1,
-    borderRadius: 25,
-    paddingHorizontal: 15,
-    color: 'black',
-    backgroundColor: 'white',
-  },
-  dateContainer: {
-    width: '100%',
-    minHeight: 55,
-    borderColor: 'gray',
-    borderWidth: 1,
-    borderRadius: 25,
-    paddingHorizontal: 15,
-    justifyContent: 'center',
-  },
-  dateLabel: {
-    color: '#5A215E',
-    fontSize: 11,
-  },
-  button: {
-    marginTop: 20,
-    backgroundColor: '#5A215E',
-    width: '70%',
-    height: 45,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 20,
-  },
-  buttonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  error: {
-    color: '#D32F2F',
-    marginTop: 10,
-    textAlign: 'center',
-    paddingHorizontal: 15,
-  },
-  success: {
-    color: 'green',
-    marginTop: 10,
-    textAlign: 'center',
-    paddingHorizontal: 15,
-  },
+  screen: { flex: 1, backgroundColor: c.ivory },
+  content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  column: { width: '100%', maxWidth: 400, alignSelf: 'center', gap: 14 },
+  logo: { width: 160, height: 100, alignSelf: 'center' },
+  title: { fontFamily: font, fontSize: 24, fontWeight: '700', color: c.plum, textAlign: 'center' },
+  label: { fontFamily: font, fontSize: 13, color: c.plum, marginBottom: 4 },
+  box: { flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 16,
+    borderWidth: 1, borderColor: c.line, borderRadius: 14, backgroundColor: 'white' },
+  boxError: { borderColor: c.error },
+  input: { flex: 1, height: '100%', fontFamily: font, fontSize: 16, color: '#222' },
+  error: { fontFamily: font, fontSize: 12, color: c.error, marginTop: 4 },
+  success: { fontFamily: font, color: '#2E7D32', textAlign: 'center' },
+  button: { height: 50, marginTop: 8, borderRadius: 25, backgroundColor: c.plum,
+    alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontFamily: font, fontSize: 16, fontWeight: '700', color: 'white' },
+  disabled: { opacity: 0.6 },
+  link: { fontFamily: font, fontWeight: '700', color: c.plum },
+  footer: { fontFamily: font, color: c.plum, textAlign: 'center' },
 });
 
+const Field = ({ label, error, right, ...props }: FieldProps) => (
+  <View>
+    <Text style={styles.label}>{label}</Text>
+    <View style={[styles.box, !!error && styles.boxError]}>
+      <TextInput {...props} accessibilityLabel={label} style={styles.input} />
+      {right}
+    </View>
+    {!!error && <Text style={styles.error}>{error}</Text>}
+  </View>
+);

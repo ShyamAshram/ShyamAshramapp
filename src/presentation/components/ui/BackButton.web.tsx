@@ -47,7 +47,7 @@ export default function BackButton({
 
       <Text
         style={{
-          color: '#5a215e',
+          color: color,
           fontWeight: 'bold',
           fontSize: 16,
         }}

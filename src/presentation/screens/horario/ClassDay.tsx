@@ -25,7 +25,7 @@ const ClassDay = () => {
     setBusyId(classId);
     try {
       const result = await handleClassRegistration(classId);
-      if (result.alreadyRegistered) {
+      if (result.success === false && result.code === 'ALREADY_REGISTERED') {
         setBanner({ text: 'Ya estás inscrito en esta clase.', type: 'info' });
       } else if (result.success) {
         setBanner({ text: `Inscripción exitosa. Fecha: ${result.date}`, type: 'success' });

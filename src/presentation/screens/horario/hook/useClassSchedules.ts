@@ -46,7 +46,7 @@ const [userRegistrations, setUserRegistrations] = useState<string[]>([]);
 const handleClassRegistration = useCallback(
   async (classId: string) => {
     if (userRegistrations.includes(classId)) {
-      return { alreadyRegistered: true };
+      return { success: false, code: 'ALREADY_REGISTERED' };
     }
 
     try {
@@ -65,15 +65,32 @@ const handleClassRegistration = useCallback(
         date: response.data.date,
       };
 
-    } catch (error) {
-      return { success: false };
-    }
+      } catch (error: any) {
+        const code: string = error.response?.data?.code ?? 'UNKNOWN';
+        if (code === 'ALREADY_REGISTERED') {
+          setUserRegistrations(prev => [...prev, classId]);
+        }
+        return { success: false, code };
+      }
   },
   [dayOfWeek, userRegistrations]
 );
+  const fetchRegistrations = useCallback(async () => {
+    try {
+      const token = await AsyncStorage.getItem('token');
+      const { data } = await axios.get(`${HOST_URL}/api/classes/myRegistrations`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setUserRegistrations(data.map((r: { classId: string }) => r.classId));
+    } catch (err) {
+      console.error('Error fetching registrations:', err);
+    }
+  }, []);
+
   useEffect(() => {
+    fetchRegistrations();
     fetchClassSchedules();
-  }, [fetchClassSchedules]);
+  }, [fetchRegistrations, fetchClassSchedules]);
 
   return {
     classSchedules,

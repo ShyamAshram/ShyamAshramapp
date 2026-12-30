@@ -17,7 +17,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { HOST_URL } from "../../../../utils/envconfig";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Arrow } from "../../icons/Icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
+
 
 interface User {
   _id: string;
@@ -123,9 +124,19 @@ export const Profesores = () => {
     }
   }, []);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchData();
+    setRefreshing(false);
+};
 
   const sortedSchedules = useMemo(() => {
     return [...schedules].sort((a, b) => {
@@ -392,6 +403,8 @@ export const Profesores = () => {
 
       <FlatList
         data={filteredUsers}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         keyExtractor={(item) => item._id}
         renderItem={renderTeacher}
         showsVerticalScrollIndicator={false}

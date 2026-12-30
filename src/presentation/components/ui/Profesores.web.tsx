@@ -116,6 +116,7 @@ export const Profesores = () => {
       });
 
       setSelectedClasses(assignments);
+      return assignments;
     } catch (err) {
       console.error("Error al cargar profesores y horarios:", err);
       setError("No fue posible cargar la información. Intenta nuevamente.");
@@ -183,11 +184,27 @@ export const Profesores = () => {
     });
   }, [sortedSchedules, scheduleSearch, activeDay]);
 
-  const openTeacherModal = (teacher: User) => {
-    setSelectedTeacher(teacher);
-    setDraftClasses(selectedClasses[teacher._id] || []);
+  const openTeacherModal = async (teacher: User) => {
+    const fresh = await fetchData();
+    if (!fresh) return;
+
+    setDraftClasses(fresh[teacher._id] || []);
     setScheduleSearch("");
     setActiveDay("Todos");
+    setSelectedTeacher(teacher);
+  };
+  const changeDay = async (day: string) => {
+    setActiveDay(day);
+
+    try {
+      const token = await AsyncStorage.getItem("token");
+      const { data } = await axios.get(`${HOST_URL}/api/classes/all`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setSchedules(data);
+    } catch (err) {
+      console.error("Error actualizando horarios:", err);
+    }
   };
 
   const closeTeacherModal = () => {
@@ -541,7 +558,7 @@ export const Profesores = () => {
                 return (
                   <TouchableOpacity
                     key={day}
-                    onPress={() => setActiveDay(day)}
+                    onPress={() => changeDay(day)}
                     style={[
                       styles.dayChip,
                       active && styles.dayChipActive,

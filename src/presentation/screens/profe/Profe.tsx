@@ -1,5 +1,6 @@
 
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useRef } from 'react';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -17,7 +18,6 @@ import {
 
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Set as Seti } from '../../icons/Icons';
@@ -68,6 +68,8 @@ const Profe = () => {
   const [saving, setSaving] = useState(false);
   const [clearing, setClearing] = useState(false);
 
+  const pendingAttendance = useRef<Record<string, boolean>>({});
+
   // ------------------------------------------------
   // CARGAR ESTUDIANTES
   // ------------------------------------------------
@@ -80,16 +82,23 @@ const Profe = () => {
 
       const token = await AsyncStorage.getItem('token');
 
-      const response = await axios.get(
-        `${HOST_URL}/api/teach/all-registrations`,
-        {
-          headers: {
-            Authorization: 'Bearer ' + token,
-          },
-        }
-      );
+     const response = await axios.get(
+      `${HOST_URL}/api/teach/all-registrations`,
+      {
+        headers: { Authorization: 'Bearer ' + token },
+        params: { t: Date.now() }, // evita caché
+      }
+    );
 
-      setStudents(Array.isArray(response.data) ? response.data : []);
+    const data: Student[] = Array.isArray(response.data) ? response.data : [];
+    console.log('Inscripciones recibidas:', data.length);
+
+    setStudents(
+      data.map(s => ({
+        ...s,
+        attended: pendingAttendance.current[s._id] ?? s.attended,
+      }))
+    );
     } catch (error) {
       console.error('Error fetching registrations:', error);
       Alert.alert('Error', 'No se pudieron cargar las inscripciones.');
@@ -127,10 +136,12 @@ const Profe = () => {
     }
   };
 
-  useEffect(() => {
-    fetchStudents();
-    getUserDetails();
-  }, [fetchStudents]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchStudents();
+      getUserDetails();
+    }, [fetchStudents])
+  );
 
   // ------------------------------------------------
   // ESTUDIANTES FILTRADOS
@@ -173,6 +184,7 @@ const Profe = () => {
   // ------------------------------------------------
 
   const updateAttendance = (studentId: string, attended: boolean) => {
+    pendingAttendance.current[studentId] = attended;
     setStudents(previous =>
       previous.map(student =>
         student._id === studentId
@@ -254,7 +266,7 @@ const Profe = () => {
                   },
                 }
               );
-
+              studentsByDay.forEach(s => delete pendingAttendance.current[s._id]);
               Alert.alert(
                 '¡Lista guardada!',
                 'Las asistencias se guardaron correctamente.'
@@ -635,7 +647,10 @@ const Profe = () => {
                   styles.dayButton,
                   selected && styles.selectedDayButton,
                 ]}
-                onPress={() => setSelectedDay(day)}
+                onPress={() => {
+                  setSelectedDay(day);
+                  fetchStudents(true);
+                }}
               >
                 <Text style={[
                   styles.dayText,
@@ -663,16 +678,30 @@ const Profe = () => {
 
       {/* LISTA */}
 
-      <View style={styles.listHeader}>
+      <View
+        style={[
+          styles.listHeader,
+          { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+        ]}
+      >
         <View>
-          <Text style={styles.sectionTitle}>
-            Lista de estudiantes
-          </Text>
-
+          <Text style={styles.sectionTitle}>Lista de estudiantes</Text>
           <Text style={styles.listSubtitle}>
             {filteredStudents.length} resultados
           </Text>
         </View>
+
+        <TouchableOpacity
+          onPress={() => fetchStudents(true)}
+          disabled={refreshing || saving || clearing}
+          style={styles.profileButton}
+        >
+          {refreshing ? (
+            <ActivityIndicator size="small" color="#5A215E" />
+          ) : (
+            <Text style={{ fontSize: 22, color: '#5A215E' }}>↻</Text>
+          )}
+        </TouchableOpacity>
       </View>
 
       <FlatList

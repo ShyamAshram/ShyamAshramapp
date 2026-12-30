@@ -193,18 +193,34 @@ export const Profesores = () => {
     setActiveDay("Todos");
     setSelectedTeacher(teacher);
   };
-  const changeDay = async (day: string) => {
-    setActiveDay(day);
+  const [refreshingSchedules, setRefreshingSchedules] = useState(false);
 
+  const refreshSchedules = async () => {
     try {
+      setRefreshingSchedules(true);
       const token = await AsyncStorage.getItem("token");
+
       const { data } = await axios.get(`${HOST_URL}/api/classes/all`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Cache-Control": "no-cache",
+        },
+        params: { t: Date.now() }, // evita respuestas en caché
       });
+
+      console.log("Clase recibida:", JSON.stringify(data[0], null, 2));
       setSchedules(data);
     } catch (err) {
       console.error("Error actualizando horarios:", err);
+      Alert.alert("Error", "No se pudieron actualizar los horarios.");
+    } finally {
+      setRefreshingSchedules(false);
     }
+  };
+
+  const changeDay = (day: string) => {
+    setActiveDay(day);
+    refreshSchedules();
   };
 
   const closeTeacherModal = () => {
